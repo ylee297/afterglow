@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Engine, type EngineEvents } from '../engine/engine'
 import { ServerClock } from '../engine/clock'
+import type { Tier } from '../engine/tokens'
 
 export type EngineError = 'webgl' | 'context-lost' | null
 
 interface Options {
   events: EngineEvents
   reducedMotion: boolean
+  /** Starting quality tier and whether it may drop automatically. Read once, at creation. */
+  tier?: Tier
+  autoTier?: boolean
 }
 
 /**
@@ -22,6 +26,7 @@ export function useEngine(hostRef: RefObject<HTMLElement | null>, opts: Options)
   const reducedRef = useRef(opts.reducedMotion)
   reducedRef.current = opts.reducedMotion
   const [clock] = useState(() => new ServerClock())
+  const initial = useRef({ tier: opts.tier, autoTier: opts.autoTier })
 
   useEffect(() => {
     const host = hostRef.current
@@ -39,7 +44,13 @@ export function useEngine(hostRef: RefObject<HTMLElement | null>, opts: Options)
       },
     }
 
-    Engine.create(host, { events, clock, reducedMotion: reducedRef.current })
+    Engine.create(host, {
+      events,
+      clock,
+      reducedMotion: reducedRef.current,
+      tier: initial.current.tier,
+      autoTier: initial.current.autoTier,
+    })
       .then((e) => {
         if (cancelled) {
           e.destroy()

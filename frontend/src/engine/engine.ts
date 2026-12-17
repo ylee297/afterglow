@@ -9,6 +9,7 @@ import { windAt } from './flame'
 import { FrameStats } from './frameStats'
 import { hitRadiusWorld, nearestCandle } from './hit'
 import { InputController } from './input'
+import { TierGovernor } from './tierGovernor'
 import { FogLayer } from './layers/fog'
 import { ShoreLayer } from './layers/shore'
 import { SkyLayer } from './layers/sky'
@@ -29,6 +30,8 @@ export interface EngineOptions {
   clock: ServerClock
   reducedMotion: boolean
   tier?: Tier
+  /** Step the tier down automatically when frames are slow (default true). */
+  autoTier?: boolean
 }
 
 /** Longest simulated step; a tab coming back from the background must not jump. */
@@ -65,6 +68,7 @@ export class Engine {
   private readonly recentSupports = new RecentSet(1000)
   private lastExpiryCheck = 0
   private readonly input: InputController
+  private readonly governor: TierGovernor | null
   private selectedId: string | null = null
   private reducedMotion: boolean
   private tier: Tier
@@ -82,6 +86,7 @@ export class Engine {
     this.clock = opts.clock
     this.reducedMotion = opts.reducedMotion
     this.tier = opts.tier ?? 'high'
+    this.governor = opts.autoTier === false ? null : new TierGovernor(this.tier)
 
     this.camera = new Camera({
       world: WORLD,
@@ -411,6 +416,12 @@ export class Engine {
       }
     }
     this.updateStats.push(performance.now() - t0)
+
+    // Judge real frame times once the first seconds (texture uploads, layout) are over.
+    if (this.governor && this.timeSec > 2 && !document.hidden) {
+      const next = this.governor.observe(ticker.elapsedMS, performance.now())
+      if (next) this.setTier(next)
+    }
   }
 
   private readonly onContextLost = (e: Event): void => {

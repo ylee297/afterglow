@@ -9,6 +9,7 @@ import { Menu } from './components/Menu'
 import { PerfOverlay } from './components/PerfOverlay'
 import { ZoomControls } from './components/ZoomControls'
 import type { EngineEvents } from './engine/engine'
+import { pickInitialTier } from './engine/tierGovernor'
 import { INITIAL_LIFE_MS, MAX_LIFE_MS, SUPPORT_EXTENSION_MS } from './engine/tokens'
 import { useEngine } from './hooks/useEngine'
 import { useLocale } from './hooks/useLocale'
@@ -27,6 +28,14 @@ export default function App() {
   const hostRef = useRef<HTMLDivElement>(null)
   const params = useMemo(() => parseParams(location.search), [])
   const locale = useLocale()
+  const [startTier] = useState(
+    () =>
+      params.tier ??
+      pickInitialTier({
+        cores: navigator.hardwareConcurrency,
+        memoryGB: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      }),
+  )
   useTick(30_000) // keeps the remaining-time text fresh
   const { reduced, calm, setCalm } = useReducedMotion()
 
@@ -68,7 +77,12 @@ export default function App() {
     }),
     [],
   )
-  const { engine, error } = useEngine(hostRef, { events, reducedMotion: reduced })
+  const { engine, error } = useEngine(hostRef, {
+    events,
+    reducedMotion: reduced,
+    tier: startTier,
+    autoTier: params.auto,
+  })
 
   useEffect(() => {
     document.documentElement.lang = locale

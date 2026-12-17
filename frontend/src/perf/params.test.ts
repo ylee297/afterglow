@@ -3,10 +3,10 @@ import { parseParams } from './params'
 
 describe('parseParams', () => {
   test('defaults to 100 candles with no overlay', () => {
-    expect(parseParams('')).toEqual({ count: 100, perf: false, sim: true })
+    expect(parseParams('')).toEqual({ count: 100, perf: false, sim: true, tier: null, auto: true })
   })
   test('reads count and perf', () => {
-    expect(parseParams('?count=500&perf=1')).toEqual({ count: 500, perf: true, sim: true })
+    expect(parseParams('?count=500&perf=1')).toEqual({ count: 500, perf: true, sim: true, tier: null, auto: true })
   })
   test('accepts the full range up to 2000', () => {
     expect(parseParams('?count=1').count).toBe(1)
@@ -21,6 +21,16 @@ describe('parseParams', () => {
     expect(parseParams('?sim=0').sim).toBe(false)
     expect(parseParams('?sim=1').sim).toBe(true)
     expect(parseParams('?sim=false').sim).toBe(true)
+  })
+  test('tier forces a quality tier; anything else is ignored', () => {
+    expect(parseParams('?tier=low').tier).toBe('low')
+    expect(parseParams('?tier=medium').tier).toBe('medium')
+    expect(parseParams('?tier=high').tier).toBe('high')
+    expect(parseParams('?tier=ultra').tier).toBeNull()
+  })
+  test('auto=0 turns the automatic tier drop off', () => {
+    expect(parseParams('?auto=0').auto).toBe(false)
+    expect(parseParams('?auto=1').auto).toBe(true)
   })
   test('perf is only on for "1"', () => {
     expect(parseParams('?perf=0').perf).toBe(false)
