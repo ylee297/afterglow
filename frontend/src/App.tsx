@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useEngine } from './hooks/useEngine'
 import type { EngineEvents } from './engine/engine'
 import { generateCandles } from './mock/candles'
+import { parseParams } from './perf/params'
+import { PerfOverlay } from './components/PerfOverlay'
 
 export default function App() {
   const hostRef = useRef<HTMLDivElement>(null)
+  const params = useMemo(() => parseParams(location.search), [])
   const events = useMemo<EngineEvents>(
     () => ({
       onSelect: () => {},
@@ -17,8 +20,10 @@ export default function App() {
   const { engine, error } = useEngine(hostRef, { events, reducedMotion: false })
 
   useEffect(() => {
-    if (engine) engine.setCandles(generateCandles(100, 1, Date.now()))
-  }, [engine])
+    if (!engine) return
+    engine.setCandles(generateCandles(params.count, 1, engine.clock.now()))
+    engine.resetStats()
+  }, [engine, params.count])
 
   // Dev-only: `?cam=x,y,zoom` places the camera, which makes visual checks repeatable.
   useEffect(() => {
@@ -32,6 +37,7 @@ export default function App() {
   return (
     <>
       <div ref={hostRef} className="lake" />
+      {params.perf && <PerfOverlay engine={engine} />}
       {error && (
         <p className="fatal" role="alert">
           {error === 'webgl'

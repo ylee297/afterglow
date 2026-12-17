@@ -4,6 +4,7 @@ import type { ServerClock } from './clock'
 import { CandleLayer } from './candles/candleLayer'
 import type { CandleSummary } from '../types/candle'
 import { windAt } from './flame'
+import { FrameStats } from './frameStats'
 import { FogLayer } from './layers/fog'
 import { ShoreLayer } from './layers/shore'
 import { SkyLayer } from './layers/sky'
@@ -57,6 +58,9 @@ export class Engine {
   private reducedMotion: boolean
   private tier: Tier
   private timeSec = 0
+  private readonly stats = new FrameStats(240)
+  /** JS time spent in our own per-frame update (excludes Pixi's render pass). */
+  private readonly updateStats = new FrameStats(240)
   private destroyed = false
   /** Real (uncapped) duration of the last frame, for measurement. */
   private lastFrameMs = 0
@@ -178,6 +182,34 @@ export class Engine {
     return this.candles.count
   }
 
+  /** Frame-time statistics for the measurement overlay (real frame durations, uncapped). */
+  getStats(): {
+    fps: number
+    p50: number
+    p95: number
+    updateP50: number
+    updateP95: number
+    candles: number
+    tier: Tier
+    resolution: number
+  } {
+    return {
+      fps: this.stats.fps(),
+      p50: this.stats.p50(),
+      p95: this.stats.p95(),
+      updateP50: this.updateStats.p50(),
+      updateP95: this.updateStats.p95(),
+      candles: this.candles.count,
+      tier: this.tier,
+      resolution: this.app.renderer.resolution,
+    }
+  }
+
+  resetStats(): void {
+    this.stats.reset()
+    this.updateStats.reset()
+  }
+
   setReducedMotion(on: boolean): void {
     this.reducedMotion = on
   }
@@ -218,6 +250,8 @@ export class Engine {
 
   private readonly tick = (ticker: Ticker): void => {
     this.lastFrameMs = ticker.elapsedMS
+    this.stats.push(ticker.elapsedMS)
+    const t0 = performance.now()
     const dt = Math.min(ticker.deltaMS, MAX_DT_MS)
     this.timeSec += dt / 1000
     this.camera.update(dt)
@@ -237,6 +271,7 @@ export class Engine {
     this.water.update(ctx)
     this.fog.update(ctx)
     this.candles.update(ctx)
+    this.updateStats.push(performance.now() - t0)
   }
 
   private readonly onContextLost = (e: Event): void => {

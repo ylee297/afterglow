@@ -24,3 +24,15 @@ body,
   font-size: 1.125rem;
   line-height: 1.55;
 }
+
+.perf {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  margin: 0;
+  padding: 6px 8px;
+  font: 12px/1.4 ui-monospace, monospace;
+  background: rgba(6, 10, 28, 0.8);
+  color: #cfd8ff;
+  pointer-events: none;
+}

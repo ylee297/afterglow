@@ -1,0 +1,24 @@
+import { describe, expect, test } from 'vitest'
+import { parseParams } from './params'
+
+describe('parseParams', () => {
+  test('defaults to 100 candles with no overlay', () => {
+    expect(parseParams('')).toEqual({ count: 100, perf: false })
+  })
+  test('reads count and perf', () => {
+    expect(parseParams('?count=500&perf=1')).toEqual({ count: 500, perf: true })
+  })
+  test('accepts the full range up to 2000', () => {
+    expect(parseParams('?count=1').count).toBe(1)
+    expect(parseParams('?count=2000').count).toBe(2000)
+  })
+  test('falls back to 100 for junk, zero, negatives and too-large values', () => {
+    for (const bad of ['abc', '0', '-5', '2001', '1e9', '12.5', '']) {
+      expect(parseParams(`?count=${bad}`).count).toBe(100)
+    }
+  })
+  test('perf is only on for "1"', () => {
+    expect(parseParams('?perf=0').perf).toBe(false)
+    expect(parseParams('?perf=true').perf).toBe(false)
+  })
+})
