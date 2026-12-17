@@ -291,6 +291,11 @@ export class Engine {
     return c ? { ...c } : null
   }
 
+  /** Where candles rest now, for choosing a free spot for a new one. */
+  getCandlePositions(): { x: number; y: number }[] {
+    return this.candles.getRestingPositions()
+  }
+
   get candleCount(): number {
     return this.candles.count
   }

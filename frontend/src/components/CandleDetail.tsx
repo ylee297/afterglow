@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { CandleSummary } from '../types/candle'
 import { EMOTION_HEX } from '../engine/tokens'
 import { formatDuration, getLocale, t } from '../i18n'
@@ -11,14 +12,17 @@ interface Props {
   supported: boolean
   reported: boolean
   gone: boolean
+  preserve: boolean
   note: string
   onSupport: () => void
+  onDelete: () => void
   onReport: () => void
   onClose: () => void
 }
 
 /** The story of the selected candle, as text on a soft scrim: no card, no border. */
 export function CandleDetail(p: Props) {
+  const [confirming, setConfirming] = useState(false)
   const remaining = remainingMs(p.candle.expiresAt, p.nowMs)
   const out = p.gone || remaining <= 0
   return (
@@ -31,6 +35,18 @@ export function CandleDetail(p: Props) {
       <p className="detail__time">
         {out ? t('detail.out') : t('detail.remaining', { duration: formatDuration(remaining, getLocale()) })}
       </p>
+      {p.mine && p.preserve && <p className="detail__time">{t('detail.preserve')}</p>}
+      {confirming ? (
+        <div className="detail__actions" role="alertdialog" aria-label={t('confirm.delete')}>
+          <span>{t('confirm.delete')}</span>
+          <button type="button" className="text-button" onClick={p.onDelete}>
+            {t('confirm.yes')}
+          </button>
+          <button type="button" className="text-button" onClick={() => setConfirming(false)} autoFocus>
+            {t('confirm.no')}
+          </button>
+        </div>
+      ) : (
       <div className="detail__actions">
         {p.mine ? (
           <span className="detail__quiet">{t('detail.own')}</span>
@@ -44,10 +60,16 @@ export function CandleDetail(p: Props) {
             {p.reported ? t('detail.reported') : t('detail.report')}
           </button>
         )}
+        {p.mine && (
+          <button type="button" className="text-button" onClick={() => setConfirming(true)}>
+            {t('detail.delete')}
+          </button>
+        )}
         <button type="button" className="text-button" onClick={p.onClose}>
           {t('detail.close')}
         </button>
       </div>
+      )}
       <p className="detail__note" role="status">{p.note}</p>
     </section>
   )

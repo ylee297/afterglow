@@ -3,10 +3,11 @@ import { LOCALES, LOCALE_NAMES, getLocale, setLocale, t } from '../i18n'
 
 interface Props {
   onAbout: () => void
+  onMine: () => void
 }
 
 /** A single corner control that opens language and information. */
-export function Menu({ onAbout }: Props) {
+export function Menu({ onAbout, onMine }: Props) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -45,6 +46,16 @@ export function Menu({ onAbout }: Props) {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              setOpen(false)
+              onMine()
+            }}
+          >
+            {t('menu.mine')}
+          </button>
           <button
             type="button"
             className="text-button"

@@ -225,6 +225,9 @@ button {
   overflow-y: auto;
   padding: 3rem max(1.25rem, env(safe-area-inset-right)) max(5.5rem, env(safe-area-inset-bottom));
   background: linear-gradient(to top, rgba(6, 10, 28, 0.94) 55%, rgba(6, 10, 28, 0));
+  /* Fade the top edge too, so the scrim never shows as a rectangle. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 3rem);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 3rem);
   animation: rise 0.6s ease both;
 }
 
@@ -343,4 +346,170 @@ button {
   .sheet {
     animation: none;
   }
+}
+
+/* Form -------------------------------------------------------------- */
+
+.form__label {
+  display: block;
+  margin: 1rem 0 0.5rem;
+}
+
+.form__text {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(207, 216, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--starlight);
+  font: inherit;
+  font-size: 1.0625rem; /* at least 16px, so iOS does not zoom in on focus */
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.form__text:focus-visible {
+  outline-offset: 2px;
+}
+
+.form__help {
+  min-height: 1.5em;
+  margin: 0.25rem 0 0;
+  color: var(--meta);
+  font-size: 0.9375rem;
+}
+
+.form__error {
+  color: #ff9a8a;
+}
+
+.form__emotions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.form__emotions legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  color: var(--meta);
+  cursor: pointer;
+  transition: color 0.3s ease, background 0.3s ease;
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.chip:has(input:checked) {
+  color: var(--starlight);
+  background: rgba(207, 216, 255, 0.1);
+}
+
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--candlelight);
+  outline-offset: 2px;
+}
+
+.chip__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.form__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.form__check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0.2rem 0 0;
+  accent-color: var(--candlelight);
+}
+
+.form__check small {
+  display: block;
+  color: var(--meta);
+  font-size: 0.875rem;
+}
+
+.form__note {
+  margin: 0 0 0.5rem;
+  color: var(--meta);
+  font-size: 0.9375rem;
+}
+
+.form__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.candle-list {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candle-list__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.15rem 0.75rem;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.candle-list__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.candle-list__meta {
+  grid-column: 2;
+  color: var(--meta);
+  font-size: 0.875rem;
+}
+
+.candle-list__item:hover .candle-list__text {
+  color: var(--candlelight);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

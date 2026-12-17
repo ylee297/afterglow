@@ -120,6 +120,11 @@ export class CandleLayer {
     }))
   }
 
+  /** Resting positions of all candles that are not going out (for choosing a free spot). */
+  getRestingPositions(): { x: number; y: number }[] {
+    return this.views.filter((v) => !v.dying).map((v) => ({ x: v.summary.x, y: v.summary.y }))
+  }
+
   getPosition(id: string): { x: number; y: number } | null {
     const v = this.byId.get(id)
     return v ? { x: v.summary.x, y: v.summary.y - SIZE.bodyFull * v.scale * 0.5 } : null

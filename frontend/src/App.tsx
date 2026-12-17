@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { About } from './components/About'
+import { CandleForm, type NewCandle } from './components/CandleForm'
+import { LightButton } from './components/LightButton'
+import { MyCandles, type OwnItem } from './components/MyCandles'
 import { CandleDetail } from './components/CandleDetail'
 import { Menu } from './components/Menu'
 import { PerfOverlay } from './components/PerfOverlay'
 import { ZoomControls } from './components/ZoomControls'
 import type { EngineEvents } from './engine/engine'
-import { MAX_LIFE_MS, SUPPORT_EXTENSION_MS } from './engine/tokens'
+import { INITIAL_LIFE_MS, MAX_LIFE_MS, SUPPORT_EXTENSION_MS } from './engine/tokens'
 import { useEngine } from './hooks/useEngine'
 import { useLocale } from './hooks/useLocale'
 import { useTick } from './hooks/useTick'
 import { t } from './i18n'
 import { generateCandles } from './mock/candles'
+import { pickSpot } from './mock/placement'
+import { createRng } from './mock/rng'
+import type { CandleSummary } from './types/candle'
 import { startSimulator } from './mock/simulator'
 import { getStory } from './mock/stories'
 import { parseParams } from './perf/params'
@@ -27,6 +33,13 @@ export default function App() {
   const [reported, setReported] = useState<ReadonlySet<string>>(new Set())
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set())
   const [note, setNote] = useState('')
+  const [formOpen, setFormOpen] = useState(false)
+  const [mineOpen, setMineOpen] = useState(false)
+  /** The candles this visitor lit (mock: kept in memory only). */
+  const [own, setOwn] = useState<ReadonlyMap<string, { content: string; preserve: boolean }>>(new Map())
+  const ownCounter = useRef(0)
+  /** Announced politely to screen readers: only the visitor's own actions. */
+  const [live, setLive] = useState('')
 
   const events = useMemo<EngineEvents>(
     () => ({
@@ -34,7 +47,15 @@ export default function App() {
         setSelectedId(id)
         setNote('')
       },
-      onExpire: (id) => setGone((s) => new Set(s).add(id)),
+      onExpire: (id) => {
+        setGone((s) => new Set(s).add(id))
+        setOwn((m) => {
+          if (!m.has(id)) return m
+          const next = new Map(m)
+          next.delete(id)
+          return next
+        })
+      },
       onTierChange: () => {},
       onContextLost: () => {},
     }),
@@ -93,9 +114,56 @@ export default function App() {
     setNote(t('detail.reported'))
   }
 
+  function lightCandle(data: NewCandle) {
+    if (!engine) return
+    const now = engine.clock.now()
+    const spot = pickSpot({ x: engine.camera.x, y: engine.camera.y }, engine.getCandlePositions(), createRng(Date.now() >>> 0))
+    const c: CandleSummary = {
+      id: `own-${ownCounter.current++}`,
+      x: spot.x,
+      y: spot.y,
+      emotion: data.emotion,
+      createdAt: now,
+      expiresAt: now + INITIAL_LIFE_MS,
+      supportCount: 0,
+    }
+    engine.addCandle(c, { own: true })
+    setOwn((m) => new Map(m).set(c.id, { content: data.content, preserve: data.preserve }))
+    setFormOpen(false)
+    setLive(t('live.lit'))
+  }
+
+  function deleteOwn() {
+    if (!engine || !candle) return
+    const id = candle.id
+    engine.selectCandle(null, { notify: true })
+    engine.removeCandle(id, 'deleted')
+    setOwn((m) => {
+      const next = new Map(m)
+      next.delete(id)
+      return next
+    })
+    setLive(t('live.deleted'))
+  }
+
+  function chooseOwn(id: string) {
+    setMineOpen(false)
+    engine?.selectCandle(id, { glide: true, notify: true })
+  }
+
   function close() {
     engine?.selectCandle(null, { notify: true })
   }
+
+  const ownItems: OwnItem[] = []
+  if (engine) {
+    for (const [id, info] of own) {
+      const c = engine.getCandle(id)
+      if (c) ownItems.push({ id, content: info.content, emotion: c.emotion, expiresAt: c.expiresAt })
+    }
+    ownItems.reverse() // newest first
+  }
+  const sheetOpen = aboutOpen || formOpen || mineOpen
 
   return (
     <>
@@ -108,25 +176,40 @@ export default function App() {
       ) : (
         engine && (
           <>
-            <Menu onAbout={() => setAboutOpen(true)} />
+            <Menu onAbout={() => setAboutOpen(true)} onMine={() => setMineOpen(true)} />
             <ZoomControls onZoom={(f) => engine.zoomBy(f)} />
             {candle && (
               <CandleDetail
                 key={candle.id}
                 candle={candle}
-                story={getStory(candle.id, locale)}
+                story={own.get(candle.id)?.content ?? getStory(candle.id, locale)}
                 nowMs={engine.clock.now()}
-                mine={false}
+                mine={own.has(candle.id)}
+                preserve={own.get(candle.id)?.preserve ?? false}
                 supported={supported.has(candle.id)}
                 reported={reported.has(candle.id)}
                 gone={gone.has(candle.id)}
                 note={note}
                 onSupport={support}
+                onDelete={deleteOwn}
                 onReport={report}
                 onClose={close}
               />
             )}
+            {!sheetOpen && <LightButton onClick={() => setFormOpen(true)} />}
             {aboutOpen && <About onClose={() => setAboutOpen(false)} />}
+            {formOpen && <CandleForm onSubmit={lightCandle} onCancel={() => setFormOpen(false)} />}
+            {mineOpen && (
+              <MyCandles
+                items={ownItems}
+                nowMs={engine.clock.now()}
+                onChoose={chooseOwn}
+                onClose={() => setMineOpen(false)}
+              />
+            )}
+            <p className="sr-only" role="status" aria-live="polite">
+              {live}
+            </p>
           </>
         )
       )}
