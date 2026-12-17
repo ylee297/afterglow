@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { MAX_LIFE_MS } from './tokens'
-import { heightFraction, remainingMs } from './lifetime'
+import { dropExpired, heightFraction, remainingMs } from './lifetime'
 
 const HOUR = 3_600_000
 
@@ -43,5 +43,20 @@ describe('remainingMs', () => {
   })
   test('NaN expiry counts as out', () => {
     expect(remainingMs(Number.NaN, 1000)).toBe(0)
+  })
+})
+
+describe('dropExpired', () => {
+  const NOW = 1_000_000
+  const c = (id: string, expiresAt: number) => ({ id, x: 0, y: 0, emotion: 'hope' as const, createdAt: 0, expiresAt, supportCount: 0 })
+  test('keeps only candles with time left', () => {
+    const list = [c('a', NOW + 1), c('b', NOW), c('c', NOW - 5), c('d', NOW + 9999)]
+    expect(dropExpired(list, NOW).map((x) => x.id)).toEqual(['a', 'd'])
+  })
+  test('drops a candle with an invalid expiry', () => {
+    expect(dropExpired([c('a', Number.NaN)], NOW)).toEqual([])
+  })
+  test('an empty list stays empty', () => {
+    expect(dropExpired([], NOW)).toEqual([])
   })
 })

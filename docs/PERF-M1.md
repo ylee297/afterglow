@@ -34,7 +34,7 @@ Zoom 0.5 is the whole lake in view (shoreline visible), the heaviest case for vi
 
 ## What this does and does not tell us
 
-- On this machine the scene holds 60 fps up to 1,000 candles, at device pixel ratio 1 and 2. Our JavaScript update costs about 3.1 ms of a 16.7 ms frame at 1,000 candles with the whole lake in view (about 1.0 ms when zoomed in to 1.5, because most candles are then culled).
+- On this machine the display's 60 fps refresh rate was met at every tested count, at device pixel ratio 1 and 2. Because the frame interval is capped by the display, this shows the scene is not falling behind, not how much headroom there is. Our JavaScript update costs about 3.1 ms of a 16.7 ms frame at 1,000 candles with the whole lake in view (about 1.0 ms when zoomed in to 1.5, because most candles are then culled).
 - JS update cost grows roughly linearly with the number of visible candles (0.4 ms at 100, 1.8 ms at 500, 3.1 ms at 1,000). That is the part a phone's slower CPU will multiply.
 - **No claim is made for phones.** A phone CPU is several times slower and its GPU is far weaker for large additive glows. The 1,000-candle whole-lake view is visually very dense (the glows merge into a bright wash), and it is also the heaviest fill-rate case. This needs a real phone: run `npm run dev -- --host` (or serve the build) and open `?perf=1&count=1000&tier=high&auto=0&cam=2000,1200,0.5`, then the lower tiers, and record the overlay.
 - An earlier run on the development server (unminified) is not comparable; always measure the production build.

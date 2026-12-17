@@ -42,6 +42,10 @@ export function useEngine(hostRef: RefObject<HTMLElement | null>, opts: Options)
         setError('context-lost')
         eventsRef.current.onContextLost()
       },
+      onContextRestored: () => {
+        setError(null)
+        eventsRef.current.onContextRestored()
+      },
     }
 
     Engine.create(host, {

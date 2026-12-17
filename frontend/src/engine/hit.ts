@@ -22,3 +22,8 @@ export function nearestCandle(points: HitPoint[], wx: number, wy: number, radius
   }
   return best
 }
+
+/** The id to select: the candle if it is still on the lake, otherwise nothing (e.g. a stale list row). */
+export function resolveSelection(id: string | null, exists: (id: string) => boolean): string | null {
+  return id !== null && exists(id) ? id : null
+}

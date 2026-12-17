@@ -236,6 +236,7 @@ button {
 }
 
 .detail__story {
+  overflow-wrap: anywhere; /* a 280-character story with no spaces must not run off the screen */
   margin: 0 0 1rem;
   font-size: 1.125rem;
   line-height: 1.55;
@@ -330,6 +331,7 @@ dialog.sheet::backdrop {
 }
 
 .sheet__body {
+  overflow-wrap: anywhere;
   width: min(34rem, 100%);
 }
 

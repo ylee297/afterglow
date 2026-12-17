@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { hitRadiusWorld, nearestCandle } from './hit'
+import { hitRadiusWorld, nearestCandle, resolveSelection } from './hit'
 
 const pts = [
   { id: 'a', x: 100, y: 100 },
@@ -31,5 +31,18 @@ describe('hitRadiusWorld', () => {
   })
   test('grows in world units as the view zooms out', () => {
     expect(hitRadiusWorld(0.5)).toBeGreaterThan(hitRadiusWorld(2))
+  })
+})
+
+describe('resolveSelection', () => {
+  const exists = (id: string) => id === 'real'
+  test('keeps an existing candle', () => {
+    expect(resolveSelection('real', exists)).toBe('real')
+  })
+  test('a candle that is gone (stale list row) resolves to no selection', () => {
+    expect(resolveSelection('ghost', exists)).toBeNull()
+  })
+  test('null stays null', () => {
+    expect(resolveSelection(null, exists)).toBeNull()
   })
 })

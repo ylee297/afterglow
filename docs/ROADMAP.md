@@ -18,7 +18,7 @@ Items marked **owner** need a person to look; the rest have evidence.
 - [x] Reduced-motion mode follows §10 (OS setting and the in-app calm switch).
 - [x] The candle list offers the same functions as the canvas, keyboard only.
 - [x] A language switch (English and Korean) changes all UI text. Layout checked on desktop and a 390 px wide screen.
-- [ ] Frame-time results for 50 / 100 / 500 / 1,000 candles on at least one desktop **and one phone**. Desktop (headless Chrome on an Apple M5) done, 60 fps up to 1,000 candles; **phone not done** (needs a device).
+- [ ] Frame-time results for 50 / 100 / 500 / 1,000 candles on at least one desktop **and one phone**. Desktop (headless Chrome on an Apple M5) done: the 60 Hz refresh was met up to 1,000 candles, JS update about 3 ms at 1,000 (headroom unknown, GPU not measured); **phone not done** (needs a device).
 
 ### Tuning notes for the owner
 

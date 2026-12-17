@@ -3,7 +3,7 @@ import type { CandleSummary } from '../../types/candle'
 import type { Effects } from '../effects'
 import { flicker } from '../flame'
 import type { HitPoint } from '../hit'
-import { heightFraction, remainingMs } from '../lifetime'
+import { dropExpired, heightFraction, remainingMs } from '../lifetime'
 import type { FrameContext } from '../layers/types'
 import type { BakedTextures } from '../textures'
 import { CandleView, SIZE, type Lod } from './candleSprites'
@@ -42,6 +42,8 @@ export class CandleLayer {
   private selectedId: string | null = null
   /** 0..1, eased: how strongly the selection spotlight is applied. */
   private selectionMix = 0
+  /** Ids that ran out of time since the last `takeExpired()` (their going-out animation has begun). */
+  private expired: string[] = []
   /** Ids whose removal finished since the last `takeRemoved()`. */
   private removed: { id: string; reason: 'expired' | 'deleted' }[] = []
 
@@ -65,19 +67,20 @@ export class CandleLayer {
     this.views = []
     this.byId.clear()
     this.nextIndex = 0
-    for (const c of list) this.attach(new CandleView(c, this.tex, this.nextIndex++, nowMs))
+    // A candle that is already out is never shown lit, not even for a going-out animation.
+    for (const c of dropExpired(list, nowMs)) this.attach(new CandleView(c, this.tex, this.nextIndex++, nowMs))
   }
 
   /** Add one candle; it ignites over `appearMs` (use a tiny value for "already lit"). */
   addCandle(c: CandleSummary, nowMs: number, appearMs: number): void {
-    if (this.byId.has(c.id)) return
+    if (this.byId.has(c.id) || remainingMs(c.expiresAt, nowMs) <= 0) return
     this.attach(new CandleView(c, this.tex, this.nextIndex++, nowMs, appearMs))
   }
 
   /** Apply new numbers to a candle. Returns the view's position when it exists. */
   updateCandle(id: string, patch: Partial<Pick<CandleSummary, 'expiresAt' | 'supportCount'>>): boolean {
     const v = this.byId.get(id)
-    if (!v) return false
+    if (!v || v.dying) return false // a candle that is going out takes no more light
     Object.assign(v.summary, patch)
     return true
   }
@@ -96,12 +99,10 @@ export class CandleLayer {
     return true
   }
 
-  /** Candles whose time ran out and that have not started going out yet. */
-  findExpired(nowMs: number): string[] {
-    const ids: string[] = []
-    for (const v of this.views) {
-      if (!v.dying && remainingMs(v.summary.expiresAt, nowMs) <= 0) ids.push(v.summary.id)
-    }
+  /** Ids that ran out of time since the last call. */
+  takeExpired(): string[] {
+    const ids = this.expired
+    this.expired = []
     return ids
   }
 
@@ -169,6 +170,12 @@ export class CandleLayer {
     for (const v of this.views) {
       const c = v.summary
       const dt = ctx.dtMs
+
+      // Time running out starts the going-out animation on that very frame (no unlit gap).
+      if (!v.dying && remainingMs(c.expiresAt, nowMs) <= 0) {
+        v.dying = { t: 0, dur: EXPIRE_MS, smoke: true, emitted: 0, reason: 'expired' }
+        this.expired.push(c.id)
+      }
 
       // Timers advance even when off screen, so state never stalls.
       if (v.appearMs > 0 && v.appearT < v.appearMs) v.appearT += dt

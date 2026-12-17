@@ -7,7 +7,7 @@ import { EffectBudget, RecentSet } from './effectBudget'
 import type { CandleSummary } from '../types/candle'
 import { windAt } from './flame'
 import { FrameStats } from './frameStats'
-import { hitRadiusWorld, nearestCandle } from './hit'
+import { hitRadiusWorld, nearestCandle, resolveSelection } from './hit'
 import { InputController } from './input'
 import { TierGovernor } from './tierGovernor'
 import { FogLayer } from './layers/fog'
@@ -23,6 +23,7 @@ export interface EngineEvents {
   onExpire(id: string): void
   onTierChange(tier: Tier): void
   onContextLost(): void
+  onContextRestored(): void
 }
 
 export interface EngineOptions {
@@ -66,7 +67,6 @@ export class Engine {
   private readonly igniteBudget = new EffectBudget(3)
   private readonly swellBudget = new EffectBudget(3)
   private readonly recentSupports = new RecentSet(1000)
-  private lastExpiryCheck = 0
   private readonly input: InputController
   private readonly governor: TierGovernor | null
   private selectedId: string | null = null
@@ -155,6 +155,7 @@ export class Engine {
     this.resizeObserver.observe(host)
 
     app.canvas.addEventListener('webglcontextlost', this.onContextLost)
+    app.canvas.addEventListener('webglcontextrestored', this.onContextRestored)
     app.ticker.add(this.tick)
     this.applyTier()
     this.applyCamera()
@@ -258,8 +259,10 @@ export class Engine {
 
   /** Select a candle (or clear with null). `notify` also fires `events.onSelect`. */
   selectCandle(id: string | null, opts: { glide?: boolean; notify?: boolean } = {}): void {
-    this.selectedId = id
-    this.candles.setSelected(id)
+    const target = resolveSelection(id, (x) => this.candles.has(x))
+    this.selectedId = target
+    this.candles.setSelected(target)
+    id = target
     if (id) {
       const pos = this.candles.getPosition(id)
       if (pos && opts.glide) {
@@ -356,6 +359,7 @@ export class Engine {
     this.effects.destroy()
     this.resizeObserver.disconnect()
     this.app.canvas.removeEventListener('webglcontextlost', this.onContextLost)
+    this.app.canvas.removeEventListener('webglcontextrestored', this.onContextRestored)
     this.app.ticker.remove(this.tick)
     this.app.destroy(
       { removeView: true, releaseGlobalResources: true },
@@ -403,13 +407,8 @@ export class Engine {
     this.candles.update(ctx)
     this.effects.update(ctx)
 
-    // About once a second: candles whose time ran out start going out.
-    if (ctx.timeSec - this.lastExpiryCheck >= 1) {
-      this.lastExpiryCheck = ctx.timeSec
-      for (const id of this.candles.findExpired(ctx.nowMs)) {
-        if (this.candles.beginRemoval(id, 'expired')) this.events.onExpire(id)
-      }
-    }
+    // Candles whose time ran out have already started going out (the layer does it on that frame).
+    for (const id of this.candles.takeExpired()) this.events.onExpire(id)
     for (const gone of this.candles.takeRemoved()) {
       if (gone.id === this.selectedId) {
         this.selectCandle(null, { notify: true })
@@ -425,7 +424,11 @@ export class Engine {
   }
 
   private readonly onContextLost = (e: Event): void => {
-    e.preventDefault()
+    e.preventDefault() // lets the browser restore the context; Pixi recovers its resources
     this.events.onContextLost()
+  }
+
+  private readonly onContextRestored = (): void => {
+    this.events.onContextRestored()
   }
 }

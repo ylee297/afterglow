@@ -9,6 +9,7 @@ import { Menu } from './components/Menu'
 import { PerfOverlay } from './components/PerfOverlay'
 import { ZoomControls } from './components/ZoomControls'
 import type { EngineEvents } from './engine/engine'
+import { remainingMs } from './engine/lifetime'
 import { pickInitialTier } from './engine/tierGovernor'
 import { INITIAL_LIFE_MS, MAX_LIFE_MS, SUPPORT_EXTENSION_MS } from './engine/tokens'
 import { useEngine } from './hooks/useEngine'
@@ -74,6 +75,7 @@ export default function App() {
       },
       onTierChange: () => {},
       onContextLost: () => {},
+      onContextRestored: () => {},
     }),
     [],
   )
@@ -119,6 +121,10 @@ export default function App() {
 
   function support() {
     if (!engine || !candle) return
+    if (remainingMs(candle.expiresAt, engine.clock.now()) <= 0 || gone.has(candle.id)) {
+      setNote(t('detail.out')) // an expired candle takes no more light
+      return
+    }
     if (supported.has(candle.id)) {
       setNote(t('err.alreadySupported'))
       return

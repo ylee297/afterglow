@@ -53,7 +53,7 @@ Lightweight records of significant decisions. Each one says what the situation w
 
 ## D8. Effects use pooled sprites, not ParticleContainer
 
-- **Chosen.** Ripples, motes, smoke and fireflies are plain pooled sprites with a hard cap. Their number is tiny (cap of 24 plus at most 14 fireflies).
+- **Chosen.** Ripples, motes, smoke and fireflies are plain pooled sprites with a hard cap of `max(24, tier particle cap)`: 400 on high, 150 on medium, 24 on low. Ambient fireflies are 14 on high, 5 on medium and none on low. In practice only a handful of effects are alive at once.
 - **Revisit when.** Measurements show the particle layer costs frame time, or particle counts grow by an order of magnitude.
 
 ## D9. The camera may look above the far shore
