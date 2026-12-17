@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "accessibility": {
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "c668809f5df57feb87cc06f1bc37fb340d1d92e26bacb6edbeab9258d22e76a5",
+      "skillPath": "skills/accessibility/SKILL.md",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "github"
+    },
+    "better-typography": {
+      "commit": "f8457b0f6c786ae1342d20ecd85ef8e332d652a2",
+      "computedHash": "e8ef58f4e0cefdd8861cda30d3b1fc69907ee6144a00be398843b76a0962d17e",
+      "skillPath": "skills/better-typography/SKILL.md",
+      "source": "jakubkrehel/skills",
+      "sourceType": "github"
+    },
+    "fastapi": {
+      "commit": "fa942656050bc6f5db4b0191f8edb54cabc8a7af",
+      "computedHash": "c22b192682fb559a76c5b74d5eb491754d8d381707b7f6964111b910ffc0ea1b",
+      "skillPath": "fastapi/.agents/skills/fastapi/SKILL.md",
+      "source": "fastapi/fastapi",
+      "sourceType": "github"
+    },
+    "pixijs": {
+      "commit": "d87a2c50b5ab022e60365827854923bd9d1de48f",
+      "computedHash": "07c27f721df5b1ddf896548054022ded991da53d4e796b9c8c73c2221e6ac11e",
+      "skillPath": "skills/pixijs/SKILL.md",
+      "source": "pixijs/pixijs-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
