@@ -1,1 +1,26 @@
-html, body, #root { height: 100%; margin: 0; background: #060a1c; }
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #060a1c;
+  color: #cfd8ff;
+  overflow: hidden;
+}
+
+.lake {
+  position: fixed;
+  inset: 0;
+}
+
+.fatal {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  text-align: center;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
