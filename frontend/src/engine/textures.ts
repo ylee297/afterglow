@@ -27,6 +27,8 @@ export interface BakedTextures {
   float: Texture
   /** Vertical streak of light for the water reflection; bright at the top. */
   reflection: Texture
+  /** Thin flattened ring, for ripples on the water. */
+  ring: Texture
 }
 
 /** Where the hills texture sits in the world, and its up-scale (it is baked at half size). */
@@ -255,7 +257,17 @@ export function bakeTextures(renderer: Renderer): BakedTextures {
     ctx.fillRect(0, 0, 16, 128)
   })
 
-  return { skyHaze, water, glow, puff, ripple, starfield, hills, vignette, flame, body, float, reflection }
+  const ring = canvasTexture(128, 48, (ctx) => {
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'
+    ctx.lineWidth = 2.5
+    ctx.shadowColor = 'rgba(255,255,255,0.8)'
+    ctx.shadowBlur = 4
+    ctx.beginPath()
+    ctx.ellipse(64, 24, 58, 18, 0, 0, Math.PI * 2)
+    ctx.stroke()
+  })
+
+  return { skyHaze, water, glow, puff, ripple, starfield, hills, vignette, flame, body, float, reflection, ring }
 }
 
 export function hexNum(hex: string): number {

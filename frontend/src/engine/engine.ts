@@ -2,6 +2,8 @@ import { Application, Container, type Ticker } from 'pixi.js'
 import { Camera } from './camera'
 import type { ServerClock } from './clock'
 import { CandleLayer } from './candles/candleLayer'
+import { Effects } from './effects'
+import { EffectBudget, RecentSet } from './effectBudget'
 import type { CandleSummary } from '../types/candle'
 import { windAt } from './flame'
 import { FrameStats } from './frameStats'
@@ -13,7 +15,7 @@ import { SkyLayer } from './layers/sky'
 import type { FrameContext } from './layers/types'
 import { WaterLayer } from './layers/water'
 import { bakeTextures, type BakedTextures } from './textures'
-import { PALETTE, TIERS, WORLD, ZOOM, type Tier } from './tokens'
+import { EMOTION_COLORS, PALETTE, TIERS, WORLD, ZOOM, type Tier } from './tokens'
 
 export interface EngineEvents {
   onSelect(id: string | null): void
@@ -57,6 +59,11 @@ export class Engine {
   private readonly shore: ShoreLayer
   private readonly fog: FogLayer
   private readonly candles: CandleLayer
+  private readonly effects: Effects
+  private readonly igniteBudget = new EffectBudget(3)
+  private readonly swellBudget = new EffectBudget(3)
+  private readonly recentSupports = new RecentSet(1000)
+  private lastExpiryCheck = 0
   private readonly input: InputController
   private selectedId: string | null = null
   private reducedMotion: boolean
@@ -103,7 +110,11 @@ export class Engine {
     this.candleLayers.glows.blendMode = 'add'
     this.candleLayers.particles.blendMode = 'add'
 
-    this.candles = new CandleLayer(this.candleLayers, this.textures)
+    this.effects = new Effects(
+      { water: this.candleLayers.reflections, particles: this.candleLayers.particles },
+      this.textures,
+    )
+    this.candles = new CandleLayer(this.candleLayers, this.textures, this.effects)
 
     this.world = new Container({ isRenderGroup: true })
     this.world.addChild(
@@ -188,6 +199,58 @@ export class Engine {
     this.candles.setCandles(list, this.clock.now())
   }
 
+  /**
+   * Add a candle. Own candles ignite slowly with a ripple and the camera glides to them;
+   * other people's candles fade in. Effects are rate-limited, so a burst appears quietly.
+   */
+  addCandle(c: CandleSummary, opts: { own?: boolean } = {}): void {
+    const own = !!opts.own
+    const now = this.clock.now()
+    const wallNow = performance.now()
+    const showEffect = own || this.igniteBudget.tryTake('ignite', wallNow)
+    const appearMs = !showEffect ? 1 : this.reducedMotion ? 600 : own ? 2500 : 1500
+    this.candles.addCandle(c, now, appearMs)
+    if (!own) return
+    this.camera.focusOn(c.x, c.y - 30, {
+      zoom: Math.max(this.camera.zoom, 1.2),
+      durationMs: 900,
+      instant: this.reducedMotion,
+    })
+    if (!this.reducedMotion) this.effects.ripple(c.x, c.y, 1.2, EMOTION_COLORS[c.emotion], 700)
+  }
+
+  /**
+   * Apply new numbers (lifetime, support count) to a candle and play the swell. An own
+   * support sends a mote of light from the bottom of the screen; someone else's only swells.
+   */
+  updateCandle(
+    id: string,
+    patch: Partial<Pick<CandleSummary, 'expiresAt' | 'supportCount'>>,
+    cause: 'own' | 'other',
+  ): void {
+    if (!this.candles.updateCandle(id, patch)) return
+    const wallNow = performance.now()
+    if (this.recentSupports.hit(id, wallNow)) return // merge a rapid series into one swell
+    if (cause === 'other' && !this.swellBudget.tryTake('swell', wallNow)) return
+    const summary = this.candles.getSummary(id)
+    const flame = this.candles.getFlamePosition(id)
+    if (!summary || !flame) return
+    const color = EMOTION_COLORS[summary.emotion]
+    if (cause === 'own' && !this.reducedMotion) {
+      const from = this.camera.screenToWorld(this.app.screen.width / 2, this.app.screen.height + 20)
+      this.effects.mote(from, flame, color, 900, () => this.effects.ripple(summary.x, summary.y, 1, color))
+      this.candles.swell(id, 900)
+    } else {
+      this.candles.swell(id, 0)
+      if (!this.reducedMotion) this.effects.ripple(summary.x, summary.y, 0.9, color)
+    }
+  }
+
+  /** Remove a candle with the matching animation: expiry gutters and smokes, deletion just goes out. */
+  removeCandle(id: string, reason: 'expired' | 'deleted'): void {
+    this.candles.beginRemoval(id, reason)
+  }
+
   /** Select a candle (or clear with null). `notify` also fires `events.onSelect`. */
   selectCandle(id: string | null, opts: { glide?: boolean; notify?: boolean } = {}): void {
     this.selectedId = id
@@ -269,6 +332,7 @@ export class Engine {
     if (this.destroyed) return
     this.destroyed = true
     this.input.destroy()
+    this.effects.destroy()
     this.resizeObserver.disconnect()
     this.app.canvas.removeEventListener('webglcontextlost', this.onContextLost)
     this.app.ticker.remove(this.tick)
@@ -316,6 +380,20 @@ export class Engine {
     this.water.update(ctx)
     this.fog.update(ctx)
     this.candles.update(ctx)
+    this.effects.update(ctx)
+
+    // About once a second: candles whose time ran out start going out.
+    if (ctx.timeSec - this.lastExpiryCheck >= 1) {
+      this.lastExpiryCheck = ctx.timeSec
+      for (const id of this.candles.findExpired(ctx.nowMs)) {
+        if (this.candles.beginRemoval(id, 'expired')) this.events.onExpire(id)
+      }
+    }
+    for (const gone of this.candles.takeRemoved()) {
+      if (gone.id === this.selectedId) {
+        this.selectCandle(null, { notify: true })
+      }
+    }
     this.updateStats.push(performance.now() - t0)
   }
 

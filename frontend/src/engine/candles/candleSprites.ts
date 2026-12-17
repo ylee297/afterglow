@@ -56,8 +56,18 @@ export class CandleView {
   heightCur: number
   lod: Lod = 'hidden'
 
-  constructor(summary: CandleSummary, tex: BakedTextures, index: number, nowMs: number) {
+  /** Ignite: 0..appearMs, then fully lit. appearMs 0 means already lit. */
+  appearMs = 0
+  appearT = 0
+  /** Swell: counts down a delay (negative), then runs 0..swellDur; null when idle. */
+  swellT: number | null = null
+  swellDur = 1200
+  /** Going out (expired or deleted); the view is removed when `t` reaches `dur`. */
+  dying: { t: number; dur: number; smoke: boolean; emitted: number; reason: 'expired' | 'deleted' } | null = null
+
+  constructor(summary: CandleSummary, tex: BakedTextures, index: number, nowMs: number, appearMs = 0) {
     this.summary = summary
+    this.appearMs = appearMs
     this.scale = depthScale(summary.y, WORLD.height)
     this.haze = depthHaze(summary.y, WORLD.height)
     this.lightColor = lerpColor(EMOTION_COLORS[summary.emotion], hexToInt(PALETTE.candlelight), 0.35)

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useEngine } from './hooks/useEngine'
 import type { EngineEvents } from './engine/engine'
 import { generateCandles } from './mock/candles'
+import { startSimulator } from './mock/simulator'
 import { parseParams } from './perf/params'
 import { PerfOverlay } from './components/PerfOverlay'
 
@@ -21,9 +22,19 @@ export default function App() {
 
   useEffect(() => {
     if (!engine) return
-    engine.setCandles(generateCandles(params.count, 1, engine.clock.now()))
+    const initial = generateCandles(params.count, 1, engine.clock.now())
+    engine.setCandles(initial)
     engine.resetStats()
-  }, [engine, params.count])
+    if (!params.sim) return
+    // Mock "other people": candles appear, get supported and disappear. Leaves the selected one alone.
+    return startSimulator(engine, {
+      clock: engine.clock,
+      seed: 7,
+      ratePerMin: 8,
+      initial,
+      isProtected: (id) => engine.selected === id,
+    })
+  }, [engine, params.count, params.sim])
 
   // Dev-only: expose the engine for scripted checks.
   useEffect(() => {
