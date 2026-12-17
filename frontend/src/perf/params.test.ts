@@ -3,10 +3,10 @@ import { parseParams } from './params'
 
 describe('parseParams', () => {
   test('defaults to 100 candles with no overlay', () => {
-    expect(parseParams('')).toEqual({ count: 100, perf: false, sim: true, tier: null, auto: true })
+    expect(parseParams('')).toEqual({ count: 100, perf: false, sim: true, tier: null, auto: true, cam: null })
   })
   test('reads count and perf', () => {
-    expect(parseParams('?count=500&perf=1')).toEqual({ count: 500, perf: true, sim: true, tier: null, auto: true })
+    expect(parseParams('?count=500&perf=1')).toEqual({ count: 500, perf: true, sim: true, tier: null, auto: true, cam: null })
   })
   test('accepts the full range up to 2000', () => {
     expect(parseParams('?count=1').count).toBe(1)
@@ -27,6 +27,15 @@ describe('parseParams', () => {
     expect(parseParams('?tier=medium').tier).toBe('medium')
     expect(parseParams('?tier=high').tier).toBe('high')
     expect(parseParams('?tier=ultra').tier).toBeNull()
+  })
+  test('cam places the camera as x,y,zoom', () => {
+    expect(parseParams('?cam=2000,1200,0.5').cam).toEqual({ x: 2000, y: 1200, zoom: 0.5 })
+    expect(parseParams('?cam=-50,10.5,3').cam).toEqual({ x: -50, y: 10.5, zoom: 3 })
+  })
+  test('a malformed cam is ignored', () => {
+    for (const bad of ['', '1,2', '1,2,3,4', 'a,b,c', '1,2,0', '1,2,-1', '1,,3']) {
+      expect(parseParams(`?cam=${bad}`).cam).toBeNull()
+    }
   })
   test('auto=0 turns the automatic tier drop off', () => {
     expect(parseParams('?auto=0').auto).toBe(false)

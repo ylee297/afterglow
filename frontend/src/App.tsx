@@ -105,15 +105,15 @@ export default function App() {
     })
   }, [engine, params.count, params.sim])
 
-  // Dev-only: expose the engine for scripted checks, and `?cam=x,y,zoom` to place the camera.
+  // Dev-only: expose the engine for scripted checks.
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __engine?: unknown }).__engine = engine
-    if (!engine || !import.meta.env.DEV) return
-    const cam = new URLSearchParams(location.search).get('cam')
-    if (!cam) return
-    const [x, y, zoom] = cam.split(',').map(Number)
-    engine.camera.focusOn(x, y, { zoom, instant: true })
   }, [engine])
+
+  // `?cam=x,y,zoom` places the camera (repeatable views for measurement; works in production too).
+  useEffect(() => {
+    if (engine && params.cam) engine.camera.focusOn(params.cam.x, params.cam.y, { zoom: params.cam.zoom, instant: true })
+  }, [engine, params.cam])
 
   const candle = engine && selectedId ? engine.getCandle(selectedId) : null
 

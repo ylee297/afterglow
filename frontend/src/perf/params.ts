@@ -11,12 +11,14 @@ export interface Params {
   tier: Tier | null
   /** Let the governor step the tier down automatically (off with `?auto=0`). */
   auto: boolean
+  /** Place the camera at world (x, y) with this zoom, for repeatable views. */
+  cam: { x: number; y: number; zoom: number } | null
 }
 
 const DEFAULT_COUNT = 100
 const MAX_COUNT = 2000
 
-/** Reads `?count=N&perf=1&sim=0&tier=low&auto=0`. Anything out of range falls back to the default. */
+/** Reads `?count=N&perf=1&sim=0&tier=low&auto=0&cam=x,y,zoom`. Anything out of range falls back to the default. */
 export function parseParams(search: string): Params {
   const q = new URLSearchParams(search)
   const raw = q.get('count')
@@ -28,5 +30,15 @@ export function parseParams(search: string): Params {
     sim: q.get('sim') !== '0',
     tier: tier === 'low' || tier === 'medium' || tier === 'high' ? tier : null,
     auto: q.get('auto') !== '0',
+    cam: parseCam(q.get('cam')),
   }
+}
+
+function parseCam(raw: string | null): Params['cam'] {
+  if (!raw) return null
+  const parts = raw.split(',')
+  if (parts.length !== 3 || parts.some((p) => p.trim() === '')) return null
+  const [x, y, zoom] = parts.map(Number)
+  if (![x, y, zoom].every(Number.isFinite) || zoom <= 0) return null
+  return { x, y, zoom }
 }

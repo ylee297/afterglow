@@ -1,6 +1,6 @@
 # Afterglow — Visual Direction
 
-Status: draft for Milestone 1 (visual prototype). Every number in this document is a **starting assumption to be tuned by eye and by measurement in M1**, not a verified result. Performance figures are targets, not measurements.
+Status: Milestone 1 (visual prototype) is implemented. Every number in this document is a **starting value tuned by screenshot, not yet by the owner's eye**, and performance figures are targets. Measurements are in `docs/PERF-M1.md`. What changed while building is in §15 (as built).
 
 ## 1. Decisions this document relies on
 
@@ -303,3 +303,43 @@ These are design rules; effectiveness is measured in M1, not assumed.
 - [ ] Candle list gives the same functions as the canvas, keyboard only.
 - [ ] A language switch changes all UI text (at least English plus one CJK language) without layout breakage.
 - [ ] Frame-time results for 50 / 100 / 500 / 1,000 candles are recorded on at least one desktop and one phone.
+
+## 15. As built in M1
+
+What the prototype actually does where it differs from, or adds to, the sections above. Values live in `frontend/src/engine/tokens.ts`.
+
+**World and camera**
+- The camera may look further above the far shore than at the other sides (`marginTop` 420, others 200), so the sky and stars take part of the screen at the far shore. With a symmetric margin only a thin strip of sky was reachable.
+- Only the sky and stars use parallax (0.15). The far hills, shore and water are locked to the world, so the horizon stays consistent with candle positions. Foreground fog uses 1.2 as planned. (§3.2 listed ~0.4 for the shore.)
+- Inertia decays with a 450 ms time constant, so a fling comes to rest within about 2 s.
+- Level of detail uses the candle's nominal full height, not its current burn height, so a nearly spent candle does not change detail level. The far level also draws a reflection streak at the "high" tier.
+- Candle drift is a bounded sine (about 6 units) rather than shore-aware, so spacing is preserved by construction.
+
+**Scene**
+- Layers as in §4, in this order: sky and stars (screen space), the world (water, shore land with an irregular shoreline, reeds, hills with tree spikes, then reflections, candle bodies, glows and flames, effects), and a foreground of fog puffs plus a vignette. Gradients come from a 2D canvas; hard shapes from `Graphics`.
+- Selection does not blur or vignette the scene. The selected candle swells and brightens and the rest dim by 45%.
+
+**Candle**
+- Glow 320, flame 16 by 32, body 16 by 46, float 34 by 12, reflection 24 by 120 (world units at depth scale 1). These were enlarged after the first screenshots, which looked like thin white sticks.
+- Moments follow §7.2: ignite 2.5 s (own) or 1.5 s (others), swell 1.2 s (others) or a mote plus swell of 1.8 s (own), expiry 4.5 s with smoke, deletion 1.5 s. At most 3 ignite effects and 3 swell effects start per second; repeated supports on one candle within a second merge into one swell.
+- `onExpire` fires when the going-out animation starts.
+
+**Interface**
+- Detail panel: fixed at the bottom left on desktop and a bottom sheet on phones, not anchored to the candle. It fades at the edges (no box, no border).
+- Dialogs use the native `<dialog>`. The menu holds language, calm mode, the candle list, "my candles" and About.
+- Calm mode (menu switch, or the OS reduced-motion setting) turns off camera glides, drift and bob, fog and water motion, the travelling mote, ripples and fireflies, leaves a very faint flame glow, and shortens interface animations to almost nothing.
+- No support counts are shown anywhere.
+
+**Text**
+- Newsreader Variable with Noto Serif KR Variable for Korean, both OFL-1.1, self-hosted via `@fontsource-variable/*`. The phone comparison with another serif was not done.
+- Colours: `META_TEXT` `#9AA6D4` and `ERROR_TEXT` `#FF9A8A`; tests check WCAG AA for text on panels and sheets against the brightest scene colour, and that `global.css` variables match the tokens.
+
+**Quality tiers (§11)**
+- Starting tier from `hardwareConcurrency` and `deviceMemory` (unknown means high). The governor lowers the tier when the 95th percentile frame time over 3 s is above 25 ms, waits 5 s between drops, and never raises it. `?tier=` and `?auto=0` override.
+
+**Known tuning notes**
+- At 1,000 candles in the whole-lake view the additive glows merge into a bright wash.
+- Moment timings and intensity were not judged by feel.
+- Colour-vision result for the seven emotions: see below.
+
+**Colour-vision result (Chrome's vision-deficiency emulation, seven candles side by side).** Under red-green deficiencies Peace, Love and Healing collapse into grey-white, Hope and Gratitude into one yellow, and Comfort and Remembrance into one blue; with no colour vision all seven look alike. Colour alone cannot carry the emotion in the scene. Panels, the form and the list always show the emotion name, so no information is lost, but a second in-scene cue (flame or halo shape, or a small glyph) is recommended if emotion should be readable at a glance. Not implemented.
