@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useEngine } from './hooks/useEngine'
 import type { EngineEvents } from './engine/engine'
+import { generateCandles } from './mock/candles'
 
 export default function App() {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -14,6 +15,10 @@ export default function App() {
     [],
   )
   const { engine, error } = useEngine(hostRef, { events, reducedMotion: false })
+
+  useEffect(() => {
+    if (engine) engine.setCandles(generateCandles(100, 1, Date.now()))
+  }, [engine])
 
   // Dev-only: `?cam=x,y,zoom` places the camera, which makes visual checks repeatable.
   useEffect(() => {

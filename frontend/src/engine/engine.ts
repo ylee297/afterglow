@@ -1,6 +1,9 @@
 import { Application, Container, type Ticker } from 'pixi.js'
 import { Camera } from './camera'
 import type { ServerClock } from './clock'
+import { CandleLayer } from './candles/candleLayer'
+import type { CandleSummary } from '../types/candle'
+import { windAt } from './flame'
 import { FogLayer } from './layers/fog'
 import { ShoreLayer } from './layers/shore'
 import { SkyLayer } from './layers/sky'
@@ -50,6 +53,7 @@ export class Engine {
   private readonly water: WaterLayer
   private readonly shore: ShoreLayer
   private readonly fog: FogLayer
+  private readonly candles: CandleLayer
   private reducedMotion: boolean
   private tier: Tier
   private timeSec = 0
@@ -90,6 +94,8 @@ export class Engine {
     this.candleLayers.reflections.blendMode = 'add'
     this.candleLayers.glows.blendMode = 'add'
     this.candleLayers.particles.blendMode = 'add'
+
+    this.candles = new CandleLayer(this.candleLayers, this.textures)
 
     this.world = new Container({ isRenderGroup: true })
     this.world.addChild(
@@ -164,6 +170,14 @@ export class Engine {
     return this.app.renderer.resolution
   }
 
+  setCandles(list: CandleSummary[]): void {
+    this.candles.setCandles(list, this.clock.now())
+  }
+
+  get candleCount(): number {
+    return this.candles.count
+  }
+
   setReducedMotion(on: boolean): void {
     this.reducedMotion = on
   }
@@ -213,6 +227,8 @@ export class Engine {
       camera: this.camera,
       timeSec: this.timeSec,
       dtMs: dt,
+      nowMs: this.clock.now(),
+      wind: windAt(this.timeSec),
       reducedMotion: this.reducedMotion,
       tier: TIERS[this.tier],
       screen: { width: this.app.screen.width, height: this.app.screen.height },
@@ -220,6 +236,7 @@ export class Engine {
     this.sky.update(ctx)
     this.water.update(ctx)
     this.fog.update(ctx)
+    this.candles.update(ctx)
   }
 
   private readonly onContextLost = (e: Event): void => {

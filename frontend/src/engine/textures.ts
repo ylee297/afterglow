@@ -19,6 +19,14 @@ export interface BakedTextures {
   hills: Texture
   /** Edge darkening, stretched over the screen. */
   vignette: Texture
+  /** Soft teardrop flame, point up. */
+  flame: Texture
+  /** Wax candle body; stretched vertically as the candle burns down. */
+  body: Texture
+  /** The small round float a candle sits on. */
+  float: Texture
+  /** Vertical streak of light for the water reflection; bright at the top. */
+  reflection: Texture
 }
 
 /** Where the hills texture sits in the world, and its up-scale (it is baked at half size). */
@@ -183,7 +191,71 @@ export function bakeTextures(renderer: Renderer): BakedTextures {
     return bake(renderer, g, new Rectangle(0, 0, w, h))
   })()
 
-  return { skyHaze, water, glow, puff, ripple, starfield, hills, vignette }
+  const flame = canvasTexture(40, 80, (ctx) => {
+    ctx.shadowColor = 'rgba(255,170,70,0.9)'
+    ctx.shadowBlur = 7
+    ctx.beginPath()
+    ctx.moveTo(20, 4)
+    ctx.bezierCurveTo(31, 30, 35, 50, 20, 73)
+    ctx.bezierCurveTo(5, 50, 9, 30, 20, 4)
+    ctx.closePath()
+    const g = ctx.createRadialGradient(20, 56, 1, 20, 50, 30)
+    g.addColorStop(0, 'rgba(255,255,255,1)')
+    g.addColorStop(0.35, 'rgba(255,236,170,0.95)')
+    g.addColorStop(0.75, 'rgba(255,170,70,0.7)')
+    g.addColorStop(1, 'rgba(255,130,40,0.25)')
+    ctx.fillStyle = g
+    ctx.fill()
+  })
+
+  const body = canvasTexture(16, 64, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 16, 0)
+    g.addColorStop(0, 'rgb(176,158,130)')
+    g.addColorStop(0.35, 'rgb(255,246,228)')
+    g.addColorStop(0.7, 'rgb(236,216,186)')
+    g.addColorStop(1, 'rgb(150,132,108)')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.roundRect(1, 0, 14, 64, 3)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(255,250,236,0.9)'
+    ctx.beginPath()
+    ctx.ellipse(8, 2, 6, 2, 0, 0, Math.PI * 2)
+    ctx.fill()
+  })
+
+  const float = canvasTexture(64, 24, (ctx) => {
+    const g = ctx.createLinearGradient(0, 2, 0, 22)
+    g.addColorStop(0, '#5a4330')
+    g.addColorStop(1, '#241912')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.ellipse(32, 12, 30, 9, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(255,220,170,0.28)'
+    ctx.lineWidth = 1.2
+    ctx.beginPath()
+    ctx.ellipse(32, 11, 28, 7.5, 0, Math.PI * 1.05, Math.PI * 1.95)
+    ctx.stroke()
+  })
+
+  const reflection = canvasTexture(16, 128, (ctx) => {
+    const v = ctx.createLinearGradient(0, 0, 0, 128)
+    v.addColorStop(0, 'rgba(255,255,255,0.95)')
+    v.addColorStop(0.35, 'rgba(255,255,255,0.4)')
+    v.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = v
+    ctx.fillRect(0, 0, 16, 128)
+    ctx.globalCompositeOperation = 'destination-in'
+    const h = ctx.createLinearGradient(0, 0, 16, 0)
+    h.addColorStop(0, 'rgba(0,0,0,0)')
+    h.addColorStop(0.5, 'rgba(0,0,0,1)')
+    h.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = h
+    ctx.fillRect(0, 0, 16, 128)
+  })
+
+  return { skyHaze, water, glow, puff, ripple, starfield, hills, vignette, flame, body, float, reflection }
 }
 
 export function hexNum(hex: string): number {
