@@ -1,6 +1,12 @@
 import { Application, Container, type Ticker } from 'pixi.js'
 import { Camera } from './camera'
 import type { ServerClock } from './clock'
+import { FogLayer } from './layers/fog'
+import { ShoreLayer } from './layers/shore'
+import { SkyLayer } from './layers/sky'
+import type { FrameContext } from './layers/types'
+import { WaterLayer } from './layers/water'
+import { bakeTextures, type BakedTextures } from './textures'
 import { PALETTE, TIERS, WORLD, ZOOM, type Tier } from './tokens'
 
 export interface EngineEvents {
@@ -27,13 +33,26 @@ const MAX_DT_MS = 100
 export class Engine {
   readonly camera: Camera
   readonly world: Container
+  /** World-space layers that candles draw into, back to front. */
+  readonly candleLayers: {
+    reflections: Container
+    bodies: Container
+    glows: Container
+    particles: Container
+  }
+  readonly textures: BakedTextures
   readonly clock: ServerClock
   readonly events: EngineEvents
 
   private readonly app: Application
   private readonly resizeObserver: ResizeObserver
+  private readonly sky: SkyLayer
+  private readonly water: WaterLayer
+  private readonly shore: ShoreLayer
+  private readonly fog: FogLayer
   private reducedMotion: boolean
   private tier: Tier
+  private timeSec = 0
   private destroyed = false
   /** Real (uncapped) duration of the last frame, for measurement. */
   private lastFrameMs = 0
@@ -51,10 +70,49 @@ export class Engine {
       minZoom: ZOOM.min,
       maxZoom: ZOOM.max,
       margin: ZOOM.margin,
+      marginTop: ZOOM.marginTop,
     })
 
+    this.textures = bakeTextures(app.renderer)
+    this.sky = new SkyLayer(this.textures)
+    this.water = new WaterLayer(this.textures)
+    this.shore = new ShoreLayer(this.textures)
+    this.fog = new FogLayer(this.textures)
+
+    // Blend modes are set on these layer containers (children inherit them) because blend
+    // modes do not inherit across the render group boundary: the world root's own is ignored.
+    this.candleLayers = {
+      reflections: new Container({ label: 'reflections' }),
+      bodies: new Container({ label: 'bodies' }),
+      glows: new Container({ label: 'glows' }),
+      particles: new Container({ label: 'particles' }),
+    }
+    this.candleLayers.reflections.blendMode = 'add'
+    this.candleLayers.glows.blendMode = 'add'
+    this.candleLayers.particles.blendMode = 'add'
+
     this.world = new Container({ isRenderGroup: true })
-    app.stage.addChild(this.world)
+    this.world.addChild(
+      this.water.container,
+      this.shore.container,
+      this.candleLayers.reflections,
+      this.candleLayers.bodies,
+      this.candleLayers.glows,
+      this.candleLayers.particles,
+    )
+    app.stage.addChild(this.sky.container, this.world, this.fog.container)
+
+    // Dev-only: `?hide=sky,water,shore,fog` hides layers, for isolating visual problems.
+    if (import.meta.env.DEV) {
+      const hide = new URLSearchParams(location.search).get('hide')?.split(',') ?? []
+      const byName = {
+        sky: this.sky.container,
+        water: this.water.container,
+        shore: this.shore.container,
+        fog: this.fog.container,
+      }
+      for (const name of hide) if (name in byName) byName[name as keyof typeof byName].visible = false
+    }
 
     app.renderer.on('resize', (w: number, h: number) => this.camera.setViewport(w, h))
     this.resizeObserver = new ResizeObserver(() => app.queueResize())
@@ -147,8 +205,21 @@ export class Engine {
   private readonly tick = (ticker: Ticker): void => {
     this.lastFrameMs = ticker.elapsedMS
     const dt = Math.min(ticker.deltaMS, MAX_DT_MS)
+    this.timeSec += dt / 1000
     this.camera.update(dt)
     this.applyCamera()
+
+    const ctx: FrameContext = {
+      camera: this.camera,
+      timeSec: this.timeSec,
+      dtMs: dt,
+      reducedMotion: this.reducedMotion,
+      tier: TIERS[this.tier],
+      screen: { width: this.app.screen.width, height: this.app.screen.height },
+    }
+    this.sky.update(ctx)
+    this.water.update(ctx)
+    this.fog.update(ctx)
   }
 
   private readonly onContextLost = (e: Event): void => {

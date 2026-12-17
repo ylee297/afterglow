@@ -9,7 +9,7 @@ export const SUPPORT_EXTENSION_MS = 1 * HOUR
 export const MAX_LIFE_MS = 7 * 24 * HOUR
 
 export const WORLD = { width: 4000, height: 2400 } as const
-export const ZOOM = { min: 0.5, max: 3, margin: 200 } as const
+export const ZOOM = { min: 0.5, max: 3, margin: 200, marginTop: 420 } as const
 
 export const PALETTE = {
   zenith: '#060A1C',

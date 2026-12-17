@@ -15,6 +15,8 @@ export interface CameraOptions {
   maxZoom: number
   /** How far past the lake the view may reach, in world units. */
   margin: number
+  /** Extra reach above the far shore, so the sky can fill part of the screen. Defaults to `margin`. */
+  marginTop?: number
 }
 
 interface Tween {
@@ -48,6 +50,7 @@ export class Camera {
   private readonly minZoom: number
   private readonly maxZoom: number
   private readonly margin: number
+  private readonly marginTop: number
   private vw: number
   private vh: number
   private vx = 0
@@ -59,6 +62,7 @@ export class Camera {
     this.minZoom = opts.minZoom
     this.maxZoom = opts.maxZoom
     this.margin = opts.margin
+    this.marginTop = opts.marginTop ?? opts.margin
     this.vw = opts.viewport.width
     this.vh = opts.viewport.height
     this.x = this.world.width / 2
@@ -71,7 +75,7 @@ export class Camera {
     return Math.max(
       this.minZoom,
       this.vw / (this.world.width + 2 * this.margin),
-      this.vh / (this.world.height + 2 * this.margin),
+      this.vh / (this.world.height + this.marginTop + this.margin),
     )
   }
 
@@ -201,7 +205,7 @@ export class Camera {
     const hh = this.vh / zoom / 2
     return {
       x: Math.min(this.world.width + this.margin - hw, Math.max(-this.margin + hw, x)),
-      y: Math.min(this.world.height + this.margin - hh, Math.max(-this.margin + hh, y)),
+      y: Math.min(this.world.height + this.margin - hh, Math.max(-this.marginTop + hh, y)),
     }
   }
 

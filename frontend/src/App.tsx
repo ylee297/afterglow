@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useEngine } from './hooks/useEngine'
 import type { EngineEvents } from './engine/engine'
 
@@ -13,7 +13,16 @@ export default function App() {
     }),
     [],
   )
-  const { error } = useEngine(hostRef, { events, reducedMotion: false })
+  const { engine, error } = useEngine(hostRef, { events, reducedMotion: false })
+
+  // Dev-only: `?cam=x,y,zoom` places the camera, which makes visual checks repeatable.
+  useEffect(() => {
+    if (!engine || !import.meta.env.DEV) return
+    const cam = new URLSearchParams(location.search).get('cam')
+    if (!cam) return
+    const [x, y, zoom] = cam.split(',').map(Number)
+    engine.camera.focusOn(x, y, { zoom, instant: true })
+  }, [engine])
 
   return (
     <>

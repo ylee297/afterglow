@@ -67,6 +67,38 @@ describe('bounds', () => {
   })
 })
 
+describe('marginTop', () => {
+  function makeWithTop(marginTop: number) {
+    return new Camera({
+      world: WORLD,
+      viewport: { width: 1280, height: 800 },
+      minZoom: ZOOM.min,
+      maxZoom: ZOOM.max,
+      margin: ZOOM.margin,
+      marginTop,
+    })
+  }
+  test('lets the view reach further above the lake than the other sides', () => {
+    const cam = makeWithTop(420)
+    cam.focusOn(2000, 1200, { zoom: 1, instant: true })
+    cam.panBy(0, 1e7)
+    expect(cam.visibleRect().y).toBeCloseTo(-420, 6)
+    cam.panBy(0, -1e7)
+    expect(cam.visibleRect().y + cam.visibleRect().height).toBeCloseTo(WORLD.height + ZOOM.margin, 6)
+  })
+  test('counts toward the minimum zoom needed to fit the lake', () => {
+    const cam = new Camera({
+      world: WORLD,
+      viewport: { width: 1280, height: 2000 },
+      minZoom: 0.1,
+      maxZoom: ZOOM.max,
+      margin: ZOOM.margin,
+      marginTop: 600,
+    })
+    expect(cam.effectiveMinZoom).toBeCloseTo(2000 / (WORLD.height + 600 + ZOOM.margin), 6)
+  })
+})
+
 describe('inertia', () => {
   test('a fling comes to rest within 2s and stays inside bounds', () => {
     const cam = make()
