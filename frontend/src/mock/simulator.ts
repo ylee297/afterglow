@@ -22,6 +22,8 @@ export interface SimulatorOptions {
   initial: CandleSummary[]
   /** Candles the simulator must leave alone (for example, the one being read). */
   isProtected?: (id: string) => boolean
+  /** The live state of a candle (null if it is gone), so the simulator never overwrites newer data. */
+  current?: (id: string) => CandleSummary | null
 }
 
 const MARGIN = 150
@@ -65,8 +67,13 @@ export function startSimulator(target: SimulatorTarget, opts: SimulatorOptions):
     const candidates = alive(now).filter((c) => c.expiresAt < c.createdAt + MAX_LIFE_MS)
     if (candidates.length === 0) return
     const c = candidates[Math.floor(rng() * candidates.length)]
-    c.expiresAt = Math.min(c.expiresAt + SUPPORT_EXTENSION_MS, c.createdAt + MAX_LIFE_MS)
-    c.supportCount += 1
+    const live = opts.current ? opts.current(c.id) : c
+    if (!live) {
+      known.splice(known.indexOf(c), 1)
+      return
+    }
+    c.expiresAt = Math.min(live.expiresAt + SUPPORT_EXTENSION_MS, c.createdAt + MAX_LIFE_MS)
+    c.supportCount = live.supportCount + 1
     target.updateCandle(c.id, { expiresAt: c.expiresAt, supportCount: c.supportCount }, 'other')
   }
 
@@ -75,6 +82,7 @@ export function startSimulator(target: SimulatorTarget, opts: SimulatorOptions):
     if (candidates.length === 0) return
     const c = candidates[Math.floor(rng() * candidates.length)]
     known.splice(known.indexOf(c), 1)
+    if (opts.current && !opts.current(c.id)) return // already gone
     target.removeCandle(c.id, 'deleted')
   }
 

@@ -285,6 +285,12 @@ export class Engine {
     return nearestCandle(this.candles.getHitPoints(), w.x, w.y, hitRadiusWorld(this.camera.zoom))
   }
 
+  /** A copy of a candle's current numbers, or null if it is not on the lake. */
+  getCandle(id: string): CandleSummary | null {
+    const c = this.candles.getSummary(id)
+    return c ? { ...c } : null
+  }
+
   get candleCount(): number {
     return this.candles.count
   }

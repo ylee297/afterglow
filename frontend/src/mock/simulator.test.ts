@@ -95,6 +95,40 @@ describe('startSimulator', () => {
     }
   })
 
+  test('builds on the live candle state when asked, so it never overwrites a newer lifetime', () => {
+    const clock = new ServerClock(0, () => Date.now())
+    const initial = generateCandles(60, 1, NOW)
+    const byId = new Map(initial.map((c) => [c.id, c]))
+    const { calls, target } = recorder()
+    const stop = startSimulator(target, {
+      clock,
+      seed: 1,
+      ratePerMin: 12,
+      initial,
+      // Someone else already pushed every candle to 10 minutes short of the 7 day cap.
+      current: (id) => {
+        const c = byId.get(id)
+        return c ? { ...c, expiresAt: c.createdAt + MAX_LIFE_MS - 10 * MIN } : null
+      },
+    })
+    vi.advanceTimersByTime(60 * MIN)
+    stop()
+    const forInitial = calls.update.filter((u) => byId.has(u.id))
+    expect(forInitial.length).toBeGreaterThan(0)
+    for (const u of forInitial) expect(u.expiresAt).toBe(byId.get(u.id)!.createdAt + MAX_LIFE_MS)
+  })
+
+  test('skips a candle that is already gone', () => {
+    const clock = new ServerClock(0, () => Date.now())
+    const initial = generateCandles(10, 1, NOW)
+    const { calls, target } = recorder()
+    const stop = startSimulator(target, { clock, seed: 1, ratePerMin: 12, initial, current: () => null })
+    vi.advanceTimersByTime(60 * MIN)
+    stop()
+    expect(calls.update.filter((u) => u.id.startsWith('c1-'))).toEqual([])
+    expect(calls.remove.filter((r) => r.id.startsWith('c1-'))).toEqual([])
+  })
+
   test('is deterministic for a seed', () => {
     const a = start({ seed: 9 })
     vi.advanceTimersByTime(20 * MIN)
