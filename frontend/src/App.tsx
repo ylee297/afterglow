@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { About } from './components/About'
 import { CandleForm, type NewCandle } from './components/CandleForm'
+import { CandleList } from './components/CandleList'
 import { LightButton } from './components/LightButton'
 import { MyCandles, type OwnItem } from './components/MyCandles'
 import { CandleDetail } from './components/CandleDetail'
@@ -11,6 +12,7 @@ import type { EngineEvents } from './engine/engine'
 import { INITIAL_LIFE_MS, MAX_LIFE_MS, SUPPORT_EXTENSION_MS } from './engine/tokens'
 import { useEngine } from './hooks/useEngine'
 import { useLocale } from './hooks/useLocale'
+import { useReducedMotion } from './hooks/useReducedMotion'
 import { useTick } from './hooks/useTick'
 import { t } from './i18n'
 import { generateCandles } from './mock/candles'
@@ -26,6 +28,7 @@ export default function App() {
   const params = useMemo(() => parseParams(location.search), [])
   const locale = useLocale()
   useTick(30_000) // keeps the remaining-time text fresh
+  const { reduced, calm, setCalm } = useReducedMotion()
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [aboutOpen, setAboutOpen] = useState(false)
@@ -35,6 +38,9 @@ export default function App() {
   const [note, setNote] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const [mineOpen, setMineOpen] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
+  /** True when the open candle came from a list, so keyboard focus should follow it. */
+  const [focusDetail, setFocusDetail] = useState(false)
   /** The candles this visitor lit (mock: kept in memory only). */
   const [own, setOwn] = useState<ReadonlyMap<string, { content: string; preserve: boolean }>>(new Map())
   const ownCounter = useRef(0)
@@ -46,6 +52,7 @@ export default function App() {
       onSelect: (id) => {
         setSelectedId(id)
         setNote('')
+        setFocusDetail(false)
       },
       onExpire: (id) => {
         setGone((s) => new Set(s).add(id))
@@ -61,7 +68,7 @@ export default function App() {
     }),
     [],
   )
-  const { engine, error } = useEngine(hostRef, { events, reducedMotion: false })
+  const { engine, error } = useEngine(hostRef, { events, reducedMotion: reduced })
 
   useEffect(() => {
     document.documentElement.lang = locale
@@ -146,9 +153,11 @@ export default function App() {
     setLive(t('live.deleted'))
   }
 
-  function chooseOwn(id: string) {
+  function choose(id: string) {
     setMineOpen(false)
+    setListOpen(false)
     engine?.selectCandle(id, { glide: true, notify: true })
+    setFocusDetail(true) // after onSelect, which resets it
   }
 
   function close() {
@@ -163,10 +172,11 @@ export default function App() {
     }
     ownItems.reverse() // newest first
   }
-  const sheetOpen = aboutOpen || formOpen || mineOpen
+  const sheetOpen = aboutOpen || formOpen || mineOpen || listOpen
 
   return (
     <>
+      <h1 className="sr-only">Afterglow</h1>
       <div ref={hostRef} className="lake" tabIndex={0} role="application" aria-label={t('lake.label')} />
       {params.perf && <PerfOverlay engine={engine} />}
       {error ? (
@@ -176,7 +186,14 @@ export default function App() {
       ) : (
         engine && (
           <>
-            <Menu onAbout={() => setAboutOpen(true)} onMine={() => setMineOpen(true)} />
+            <Menu
+              onAbout={() => setAboutOpen(true)}
+              onMine={() => setMineOpen(true)}
+              onList={() => setListOpen(true)}
+              calm={calm}
+              onCalm={setCalm}
+              sheetOpen={sheetOpen}
+            />
             <ZoomControls onZoom={(f) => engine.zoomBy(f)} />
             {candle && (
               <CandleDetail
@@ -190,6 +207,7 @@ export default function App() {
                 reported={reported.has(candle.id)}
                 gone={gone.has(candle.id)}
                 note={note}
+                focusOnMount={focusDetail}
                 onSupport={support}
                 onDelete={deleteOwn}
                 onReport={report}
@@ -199,11 +217,20 @@ export default function App() {
             {!sheetOpen && <LightButton onClick={() => setFormOpen(true)} />}
             {aboutOpen && <About onClose={() => setAboutOpen(false)} />}
             {formOpen && <CandleForm onSubmit={lightCandle} onCancel={() => setFormOpen(false)} />}
+            {listOpen && (
+              <CandleList
+                candles={engine.getAllCandles()}
+                storyOf={(c) => own.get(c.id)?.content ?? getStory(c.id, locale)}
+                nowMs={engine.clock.now()}
+                onChoose={choose}
+                onClose={() => setListOpen(false)}
+              />
+            )}
             {mineOpen && (
               <MyCandles
                 items={ownItems}
                 nowMs={engine.clock.now()}
-                onChoose={chooseOwn}
+                onChoose={choose}
                 onClose={() => setMineOpen(false)}
               />
             )}

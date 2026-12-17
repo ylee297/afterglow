@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
 import type { Emotion } from '../types/candle'
 import { EMOTION_HEX } from '../engine/tokens'
 import { remainingMs } from '../engine/lifetime'
 import { formatDuration, getLocale, t } from '../i18n'
+import { Sheet } from './Sheet'
 
 export interface OwnItem {
   id: string
@@ -19,14 +19,8 @@ interface Props {
 }
 
 export function MyCandles({ items, nowMs, onChoose, onClose }: Props) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   return (
-    <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="mine-title">
+    <Sheet labelledBy="mine-title" onClose={onClose}>
       <div className="sheet__body">
         <h2 id="mine-title">{t('mine.title')}</h2>
         {items.length === 0 ? (
@@ -50,6 +44,6 @@ export function MyCandles({ items, nowMs, onChoose, onClose }: Props) {
           {t('about.close')}
         </button>
       </div>
-    </div>
+    </Sheet>
   )
 }

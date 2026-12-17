@@ -15,6 +15,7 @@ export const ko: Record<MessageKey, string> = {
   'menu.candles': '호수의 촛불',
   'menu.mine': '내 촛불',
   'menu.about': 'Afterglow 소개',
+  'menu.calm': '차분한 모드 (움직임 줄이기)',
 
   'about.title': 'Afterglow 소개',
   'about.tagline': '촛불을 켜고, 별을 남기고, 우주를 만들어요.',

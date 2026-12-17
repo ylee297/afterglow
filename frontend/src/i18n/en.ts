@@ -14,6 +14,7 @@ export const en = {
   'menu.candles': 'Candles on the lake',
   'menu.mine': 'My candles',
   'menu.about': 'About Afterglow',
+  'menu.calm': 'Calm mode (less motion)',
 
   'about.title': 'About Afterglow',
   'about.tagline': 'Light a candle. Leave a star. Build a universe.',

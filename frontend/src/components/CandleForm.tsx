@@ -3,6 +3,7 @@ import { EMOTIONS, type Emotion } from '../types/candle'
 import { EMOTION_HEX } from '../engine/tokens'
 import { MAX_STORY_GRAPHEMES, graphemeCount, validateStory } from '../i18n/text'
 import { t } from '../i18n'
+import { Sheet } from './Sheet'
 
 export interface NewCandle {
   content: string
@@ -36,12 +37,8 @@ export function CandleForm({ onSubmit, onCancel }: Props) {
   }
 
   return (
-    <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="form-title">
-      <form
-        className="sheet__body form"
-        onSubmit={submit}
-        onKeyDown={(e) => e.key === 'Escape' && onCancel()}
-      >
+    <Sheet labelledBy="form-title" onClose={onCancel}>
+      <form className="sheet__body form" onSubmit={submit}>
         <h2 id="form-title">{t('form.title')}</h2>
 
         <label className="form__label" htmlFor="story">
@@ -107,6 +104,6 @@ export function CandleForm({ onSubmit, onCancel }: Props) {
           </button>
         </div>
       </form>
-    </div>
+    </Sheet>
   )
 }

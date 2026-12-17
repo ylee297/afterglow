@@ -305,15 +305,28 @@ button {
 
 /* Sheet (about, forms) ---------------------------------------------- */
 
-.sheet {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
+dialog.sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
   padding: 1.5rem;
+  border: 0;
   overflow-y: auto;
+  color: inherit;
   background: rgba(6, 10, 28, 0.92);
   animation: fade 0.5s ease both;
+}
+
+dialog.sheet[open] {
+  display: grid;
+  place-items: center;
+}
+
+dialog.sheet::backdrop {
+  background: transparent;
 }
 
 .sheet__body {
@@ -341,11 +354,21 @@ button {
   }
 }
 
+/* Calm mode (the OS setting or the menu switch) removes interface animation too. */
 @media (prefers-reduced-motion: reduce) {
-  .detail,
-  .sheet {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
+}
+
+[data-calm='true'] *,
+[data-calm='true'] *::before,
+[data-calm='true'] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
 }
 
 /* Form -------------------------------------------------------------- */
@@ -437,6 +460,7 @@ button {
 }
 
 .form__check {
+  min-height: 44px;
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;

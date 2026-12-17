@@ -130,6 +130,11 @@ export class CandleLayer {
     return v ? { x: v.summary.x, y: v.summary.y - SIZE.bodyFull * v.scale * 0.5 } : null
   }
 
+  /** Copies of every candle that is not going out, for the accessible list. */
+  getAllSummaries(): CandleSummary[] {
+    return this.views.filter((v) => !v.dying).map((v) => ({ ...v.summary }))
+  }
+
   getSummary(id: string): CandleSummary | null {
     return this.byId.get(id)?.summary ?? null
   }

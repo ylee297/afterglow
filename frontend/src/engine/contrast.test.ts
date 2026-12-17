@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { compositeOver, contrastRatio } from './contrast'
-import { META_TEXT, PALETTE } from './tokens'
+import cssSource from '../styles/global.css?raw'
+import { ERROR_TEXT, META_TEXT, PALETTE } from './tokens'
 
 describe('contrastRatio', () => {
   test('black on white is 21', () => {
@@ -26,5 +27,33 @@ describe('text over the panel scrim', () => {
   })
   test('meta text passes AA', () => {
     expect(contrastRatio(META_TEXT, scrimOverBrightest)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('text over a full-screen sheet', () => {
+  // Sheets use the scrim at 92% over whatever the lake shows; the brightest is Candlelight.
+  const sheet = compositeOver(PALETTE.zenith, 0.92, PALETTE.candlelight)
+  test.each([
+    ['body text', PALETTE.starlight],
+    ['meta text', META_TEXT],
+    ['accent (candlelight)', PALETTE.candlelight],
+    ['error text', ERROR_TEXT],
+  ])('%s passes AA', (_name, color) => {
+    expect(contrastRatio(color, sheet)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('global.css stays in step with the tokens', () => {
+  const css = cssSource.toLowerCase()
+  test.each([
+    ['--starlight', PALETTE.starlight],
+    ['--meta', META_TEXT],
+    ['--candlelight', PALETTE.candlelight],
+    ['--zenith', PALETTE.zenith],
+  ])('%s matches its token', (name, hex) => {
+    expect(css).toContain(`${name}: ${hex.toLowerCase()}`)
+  })
+  test('the error color is the token', () => {
+    expect(css).toContain(`color: ${ERROR_TEXT.toLowerCase()}`)
   })
 })

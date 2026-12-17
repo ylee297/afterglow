@@ -1,15 +1,9 @@
-import { useEffect } from 'react'
 import { t } from '../i18n'
+import { Sheet } from './Sheet'
 
 export function About({ onClose }: { onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   return (
-    <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <Sheet labelledBy="about-title" onClose={onClose}>
       <div className="sheet__body">
         <h2 id="about-title">{t('about.title')}</h2>
         <p className="sheet__lead">{t('about.tagline')}</p>
@@ -22,6 +16,6 @@ export function About({ onClose }: { onClose: () => void }) {
           {t('about.close')}
         </button>
       </div>
-    </div>
+    </Sheet>
   )
 }

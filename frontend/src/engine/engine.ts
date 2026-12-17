@@ -291,6 +291,11 @@ export class Engine {
     return c ? { ...c } : null
   }
 
+  /** Every candle currently on the lake (copies), for the accessible list. */
+  getAllCandles(): CandleSummary[] {
+    return this.candles.getAllSummaries()
+  }
+
   /** Where candles rest now, for choosing a free spot for a new one. */
   getCandlePositions(): { x: number; y: number }[] {
     return this.candles.getRestingPositions()

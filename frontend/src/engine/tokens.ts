@@ -24,6 +24,9 @@ export const PALETTE = {
 /** Secondary text on panels; must keep AA contrast (see contrast.test.ts). */
 export const META_TEXT = '#9AA6D4'
 
+/** Error text on panels and sheets. */
+export const ERROR_TEXT = '#FF9A8A'
+
 export const EMOTION_HEX: Record<Emotion, string> = {
   peace: '#E9ECF5',
   hope: '#FFD35C',

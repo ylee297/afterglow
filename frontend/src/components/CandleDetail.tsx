@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CandleSummary } from '../types/candle'
 import { EMOTION_HEX } from '../engine/tokens'
 import { formatDuration, getLocale, t } from '../i18n'
@@ -14,6 +14,8 @@ interface Props {
   gone: boolean
   preserve: boolean
   note: string
+  /** Move keyboard focus to the panel (when it was opened from a list, not by tapping the lake). */
+  focusOnMount: boolean
   onSupport: () => void
   onDelete: () => void
   onReport: () => void
@@ -23,10 +25,21 @@ interface Props {
 /** The story of the selected candle, as text on a soft scrim: no card, no border. */
 export function CandleDetail(p: Props) {
   const [confirming, setConfirming] = useState(false)
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (p.focusOnMount) ref.current?.focus()
+  }, [p.focusOnMount])
   const remaining = remainingMs(p.candle.expiresAt, p.nowMs)
   const out = p.gone || remaining <= 0
   return (
-    <section className="detail" role="region" aria-label={t('detail.label')}>
+    <section
+      ref={ref}
+      className="detail"
+      role="region"
+      aria-label={t('detail.label')}
+      tabIndex={-1}
+      onKeyDown={(e) => e.key === 'Escape' && p.onClose()}
+    >
       <p className="detail__story">{p.story}</p>
       <p className="detail__emotion">
         <span className="detail__dot" style={{ background: EMOTION_HEX[p.candle.emotion] }} aria-hidden="true" />

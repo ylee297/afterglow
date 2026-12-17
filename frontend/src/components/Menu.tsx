@@ -4,12 +4,30 @@ import { LOCALES, LOCALE_NAMES, getLocale, setLocale, t } from '../i18n'
 interface Props {
   onAbout: () => void
   onMine: () => void
+  onList: () => void
+  calm: boolean
+  onCalm: (on: boolean) => void
+  /** True while a full-screen dialog is open on top of the lake. */
+  sheetOpen: boolean
 }
 
 /** A single corner control that opens language and information. */
-export function Menu({ onAbout, onMine }: Props) {
+export function Menu({ onAbout, onMine, onList, calm, onCalm, sheetOpen }: Props) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const wasSheetOpen = useRef(false)
+
+  // The menu stays open behind a dialog, so focus returns to the item that opened it. When the
+  // dialog closes the menu closes too, and focus goes to its toggle unless it already moved on.
+  useEffect(() => {
+    if (wasSheetOpen.current && !sheetOpen) {
+      setOpen(false)
+      const active = document.activeElement
+      if (!active || active === document.body || ref.current?.contains(active)) toggleRef.current?.focus()
+    }
+    wasSheetOpen.current = sheetOpen
+  }, [sheetOpen])
 
   useEffect(() => {
     if (!open) return
@@ -21,6 +39,7 @@ export function Menu({ onAbout, onMine }: Props) {
   return (
     <div className="menu" ref={ref}>
       <button
+        ref={toggleRef}
         type="button"
         className="round-button"
         aria-label={open ? t('menu.close') : t('menu.open')}
@@ -46,23 +65,27 @@ export function Menu({ onAbout, onMine }: Props) {
               </button>
             ))}
           </div>
+          <button type="button" className="text-button" aria-pressed={calm} onClick={() => onCalm(!calm)}>
+            {t('menu.calm')}
+          </button>
           <button
             type="button"
             className="text-button"
-            onClick={() => {
-              setOpen(false)
-              onMine()
-            }}
+            onClick={onList}
+          >
+            {t('menu.candles')}
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            onClick={onMine}
           >
             {t('menu.mine')}
           </button>
           <button
             type="button"
             className="text-button"
-            onClick={() => {
-              setOpen(false)
-              onAbout()
-            }}
+            onClick={onAbout}
           >
             {t('menu.about')}
           </button>
