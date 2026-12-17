@@ -5,6 +5,8 @@ import { CandleLayer } from './candles/candleLayer'
 import type { CandleSummary } from '../types/candle'
 import { windAt } from './flame'
 import { FrameStats } from './frameStats'
+import { hitRadiusWorld, nearestCandle } from './hit'
+import { InputController } from './input'
 import { FogLayer } from './layers/fog'
 import { ShoreLayer } from './layers/shore'
 import { SkyLayer } from './layers/sky'
@@ -55,6 +57,8 @@ export class Engine {
   private readonly shore: ShoreLayer
   private readonly fog: FogLayer
   private readonly candles: CandleLayer
+  private readonly input: InputController
+  private selectedId: string | null = null
   private reducedMotion: boolean
   private tier: Tier
   private timeSec = 0
@@ -124,6 +128,12 @@ export class Engine {
       for (const name of hide) if (name in byName) byName[name as keyof typeof byName].visible = false
     }
 
+    this.input = new InputController(host, this.camera, {
+      onTap: (sx, sy) => this.selectCandle(this.pickAt(sx, sy), { glide: true, notify: true }),
+      onHover: (sx, sy) => this.input.setCursor(this.pickAt(sx, sy) ? 'pointer' : 'grab'),
+      onEscape: () => this.selectCandle(null, { notify: true }),
+    })
+
     app.renderer.on('resize', (w: number, h: number) => this.camera.setViewport(w, h))
     this.resizeObserver = new ResizeObserver(() => app.queueResize())
     this.resizeObserver.observe(host)
@@ -178,6 +188,40 @@ export class Engine {
     this.candles.setCandles(list, this.clock.now())
   }
 
+  /** Select a candle (or clear with null). `notify` also fires `events.onSelect`. */
+  selectCandle(id: string | null, opts: { glide?: boolean; notify?: boolean } = {}): void {
+    this.selectedId = id
+    this.candles.setSelected(id)
+    if (id) {
+      const pos = this.candles.getPosition(id)
+      if (pos && opts.glide) {
+        this.camera.focusOn(pos.x, pos.y, {
+          zoom: Math.max(this.camera.zoom, 1.4),
+          durationMs: 800,
+          instant: this.reducedMotion,
+        })
+      }
+    }
+    if (opts.notify) this.events.onSelect(id)
+  }
+
+  get selected(): string | null {
+    return this.selectedId
+  }
+
+  zoomBy(factor: number): void {
+    this.camera.zoomAt(factor, this.app.screen.width / 2, this.app.screen.height / 2)
+  }
+
+  panBy(dxScreen: number, dyScreen: number): void {
+    this.camera.panBy(dxScreen, dyScreen)
+  }
+
+  private pickAt(sx: number, sy: number): string | null {
+    const w = this.camera.screenToWorld(sx, sy)
+    return nearestCandle(this.candles.getHitPoints(), w.x, w.y, hitRadiusWorld(this.camera.zoom))
+  }
+
   get candleCount(): number {
     return this.candles.count
   }
@@ -224,6 +268,7 @@ export class Engine {
   destroy(): void {
     if (this.destroyed) return
     this.destroyed = true
+    this.input.destroy()
     this.resizeObserver.disconnect()
     this.app.canvas.removeEventListener('webglcontextlost', this.onContextLost)
     this.app.ticker.remove(this.tick)

@@ -1,6 +1,7 @@
 import type { Container } from 'pixi.js'
 import type { CandleSummary } from '../../types/candle'
 import { flicker } from '../flame'
+import type { HitPoint } from '../hit'
 import { heightFraction, remainingMs } from '../lifetime'
 import type { FrameContext } from '../layers/types'
 import type { BakedTextures } from '../textures'
@@ -26,6 +27,9 @@ export class CandleLayer {
   private readonly layers: CandleLayers
   private readonly tex: BakedTextures
   private views: CandleView[] = []
+  private selectedId: string | null = null
+  /** 0..1, eased: how strongly the selection spotlight is applied. */
+  private selectionMix = 0
 
   constructor(layers: CandleLayers, tex: BakedTextures) {
     this.layers = layers
@@ -47,6 +51,24 @@ export class CandleLayer {
     }
   }
 
+  /** Resting positions of every candle (a point around the flame), for tap and hover tests. */
+  getHitPoints(): HitPoint[] {
+    return this.views.map((v) => ({
+      id: v.summary.id,
+      x: v.summary.x,
+      y: v.summary.y - SIZE.bodyFull * v.scale * 0.6,
+    }))
+  }
+
+  getPosition(id: string): { x: number; y: number } | null {
+    const v = this.views.find((view) => view.summary.id === id)
+    return v ? { x: v.summary.x, y: v.summary.y - SIZE.bodyFull * v.scale * 0.5 } : null
+  }
+
+  setSelected(id: string | null): void {
+    this.selectedId = id
+  }
+
   update(ctx: FrameContext): void {
     const { camera, timeSec, nowMs, wind, reducedMotion, tier } = ctx
     const r = camera.visibleRect()
@@ -56,6 +78,10 @@ export class CandleLayer {
     const y1 = r.y + r.height + CULL_PAD
     const amp = reducedMotion ? CALM_AMP : 1
     const ease = 1 - Math.exp(-ctx.dtMs / 400)
+    const target = this.selectedId ? 1 : 0
+    this.selectionMix += (target - this.selectionMix) * (1 - Math.exp(-ctx.dtMs / 250))
+    if (Math.abs(target - this.selectionMix) < 0.001) this.selectionMix = target
+    const mix = this.selectionMix
 
     for (const v of this.views) {
       const c = v.summary
@@ -91,11 +117,13 @@ export class CandleLayer {
       const breath = reducedMotion ? 0 : 0.06 * Math.sin((timeSec / v.breathPeriod) * TAU + v.flickerPhase)
 
       // Glow: also the whole candle at far distance.
-      const glowSize = SIZE.glow * s * (1 + breath)
+      // Spotlight: the selected candle swells and brightens, the rest dim.
+      const spot = this.selectedId === c.id ? 1 + 0.35 * mix : 1 - 0.45 * mix
+      const glowSize = SIZE.glow * s * (1 + breath) * (this.selectedId === c.id ? 1 + 0.2 * mix : 1)
       v.glow.position.set(bx, flameY - SIZE.flameH * s * 0.4)
       v.glow.width = glowSize
       v.glow.height = glowSize
-      v.glow.alpha = (lod === 'far' ? 0.85 : 0.75) * f.alpha * (1 - v.haze * 0.35)
+      v.glow.alpha = Math.min(1, (lod === 'far' ? 0.85 : 0.75) * f.alpha * (1 - v.haze * 0.35) * spot)
 
       if (v.reflection.visible) {
         const wobble = reducedMotion ? 0 : 0.18 * Math.sin(timeSec * 2.1 + v.flickerPhase)

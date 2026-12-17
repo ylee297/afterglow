@@ -25,6 +25,11 @@ export default function App() {
     engine.resetStats()
   }, [engine, params.count])
 
+  // Dev-only: expose the engine for scripted checks.
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __engine?: unknown }).__engine = engine
+  }, [engine])
+
   // Dev-only: `?cam=x,y,zoom` places the camera, which makes visual checks repeatable.
   useEffect(() => {
     if (!engine || !import.meta.env.DEV) return
@@ -36,7 +41,7 @@ export default function App() {
 
   return (
     <>
-      <div ref={hostRef} className="lake" />
+      <div ref={hostRef} className="lake" tabIndex={0} role="application" aria-label="Candle lake" />
       {params.perf && <PerfOverlay engine={engine} />}
       {error && (
         <p className="fatal" role="alert">
