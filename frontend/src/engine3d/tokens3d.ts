@@ -34,3 +34,10 @@ export const MOON_DIR = [-0.35, 0.42, -0.84] as const
 
 /** Resolution of the shoreline depth mask texture. */
 export const SHORE_MASK_SIZE = 128
+
+/** Candle geometry in scene units; the body is `BODY_HEIGHT * heightFraction` tall. */
+export const BODY_HEIGHT = 2.2
+export const BODY_RADIUS = 0.36
+/** Beyond this camera distance candles fade to a glow only (LOD). */
+export const LOD_FAR_START = 110
+export const LOD_FAR_END = 150
