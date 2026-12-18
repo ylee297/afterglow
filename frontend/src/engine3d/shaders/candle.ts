@@ -130,7 +130,7 @@ void main() {
   vec3 p = centre + (right * position.x + up * position.y) * size;
   vUv = uv;
   vColour = linearColour();
-  vBright = (0.55 + 0.35 * sel) * (0.88 + 0.12 * f.z);
+  vBright = (0.8 + 0.3 * sel) * (0.88 + 0.12 * f.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }
 `
@@ -159,13 +159,13 @@ void main() {
   vec2 d = toCam / max(length(toCam), 1e-4);
   vec2 side = vec2(-d.y, d.x);
   float v = position.y + 0.5;
-  float len = 3.5 * (1.0 - far);
+  float len = 2.4 * (1.0 - far);
   float width = mix(0.9, 0.2, v) * (1.0 - far);
   float wobble = sin(v * 18.0 - uTime * 2.4 + aPhase) * 0.12 * v * uAmp;
   vec2 xz = base.xz + d * (v * len) + side * (position.x * width + wobble);
   vUv = uv;
   vColour = linearColour();
-  vBright = 0.6 * (0.7 + 0.3 * flicker(uTime, aPhase).z);
+  vBright = 0.35 * (0.7 + 0.3 * flicker(uTime, aPhase).z);
   gl_Position = projectionMatrix * viewMatrix * vec4(xz.x, 0.03, xz.y, 1.0);
 }
 `

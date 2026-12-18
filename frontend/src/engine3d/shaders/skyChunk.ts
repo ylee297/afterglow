@@ -43,4 +43,9 @@ vec3 moonDisc(vec3 d) {
 vec3 skyColor(vec3 d) {
   return skyGradient(d) + starField(d) + moonDisc(d);
 }
+
+// What the water mirrors: stars are dimmed so rippled normals do not turn them into speckle.
+vec3 skyReflection(vec3 d) {
+  return skyGradient(d) + starField(d) * 0.25 + moonDisc(d);
+}
 `

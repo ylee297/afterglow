@@ -40,7 +40,9 @@ vec2 ripples(vec2 p, float t) {
   g += vec2(0.30, 0.95) * cos(dot(vec2(0.30, 0.95), p) * 2.3 + t * 1.30) * 0.20 * 2.3;
   g += vec2(-0.90, 0.43) * cos(dot(vec2(-0.90, 0.43), p) * 3.1 - t * 1.10) * 0.14 * 3.1;
   g += vec2(0.70, -0.71) * cos(dot(vec2(0.70, -0.71), p) * 4.4 + t * 1.70) * 0.09 * 4.4;
-  return g;
+  g += vec2(-0.42, -0.91) * cos(dot(vec2(-0.42, -0.91), p) * 5.7 - t * 1.45) * 0.06 * 5.7;
+  // A slow patchy envelope keeps the pattern from reading as a regular lattice.
+  return g * (0.65 + 0.35 * sin(p.x * 0.21 + p.y * 0.17 + t * 0.2));
 }
 
 void main() {
@@ -49,8 +51,8 @@ void main() {
   vec3 V = toCam / dist;
 
   vec2 g = waves(vWorld.xz, uTime);
-  float fade = 1.0 - smoothstep(50.0, 180.0, dist);
-  g += ripples(vWorld.xz, uTime) * uDetail * fade;
+  float fade = 1.0 - smoothstep(30.0, 120.0, dist);
+  g += ripples(vWorld.xz, uTime) * uDetail * fade * 0.45;
   vec3 N = normalize(vec3(-g.x * 0.5, 1.0, -g.y * 0.5));
 
   float m = texture2D(uShoreMask, (vWorld.xz - uBounds.xy) / uBounds.zw).r;
@@ -60,7 +62,7 @@ void main() {
   vec3 R = reflect(-V, N);
   R.y = abs(R.y);
   float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
-  vec3 col = mix(body, skyColor(R), clamp(fresnel * 0.95, 0.0, 1.0));
+  vec3 col = mix(body, skyReflection(R), clamp(fresnel * 0.95, 0.0, 1.0));
 
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
