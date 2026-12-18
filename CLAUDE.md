@@ -49,9 +49,13 @@ Query parameters (dev and production builds): `?count=N` (1 to 2000 mock candles
 
 Meaningful tests for business logic; real PostgreSQL for concurrency-sensitive behaviour (M3+); no extra testing frameworks without discussion. Rendering and input were verified in a real headless Chrome driven over the DevTools Protocol (flags that work on macOS: `--headless=new --use-angle=swiftshader --enable-unsafe-swiftshader` for screenshots; plain `--headless=new` for real-time frame timing). Those scripts are not in the repo.
 
+## 3D direction
+
+A move from PixiJS to vanilla Three.js is agreed in principle; requirements are in `docs/VISUAL-3D.md`. Until stage 1 of that document starts, do not add `three`. Before writing Three.js code, read the matching `threejs-*` skill.
+
 ## Installed skills (project scope, `.agents/skills/`)
 
-`pixijs` (official PixiJS v8 reference), `fastapi` (official; **do not follow** its `app.frontend()` and FastAPI Cloud advice, we serve static files with Caddy on EC2), `accessibility` (WCAG 2.2), `better-typography`.
+`pixijs` (official PixiJS v8 reference), `threejs-*` (fundamentals, shaders, geometry, materials, lighting, textures, interaction, performance; community skills from cloudai-x/threejs-skills, MIT, three r186. Treat as reference only: our engine rules win, ignore the R3F, CDN import-map and WebGPU/TSL parts), `fastapi` (official; **do not follow** its `app.frontend()` and FastAPI Cloud advice, we serve static files with Caddy on EC2), `accessibility` (WCAG 2.2), `better-typography`.
 
 ## Where to read more
 
