@@ -25,3 +25,12 @@ export const ORBIT_MAX_RATE_RAD_PER_S = 3
 
 /** Same inertia constant as the M1 camera. */
 export const INERTIA_MS = 450
+
+/** Exponential fog density in scene units; the fog colour matches the sky horizon. */
+export const FOG_DENSITY = 0.0035
+
+/** Direction towards the moon (normalised in code); low over the far shore. */
+export const MOON_DIR = [-0.35, 0.42, -0.84] as const
+
+/** Resolution of the shoreline depth mask texture. */
+export const SHORE_MASK_SIZE = 128
