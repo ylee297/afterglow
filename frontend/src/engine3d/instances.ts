@@ -93,6 +93,15 @@ export class CandleInstances {
     this.dirty = true
   }
 
+  /** Ids of candles whose time has run out at `nowMs`. */
+  expiredIds(nowMs: number): string[] {
+    const out: string[] = []
+    for (let i = 0; i < this.count; i++) {
+      if (remainingMs(this.records[i].expiresAt, nowMs) <= 0) out.push(this.ids[i])
+    }
+    return out
+  }
+
   indexOf(id: string): number {
     return this.index.get(id) ?? -1
   }

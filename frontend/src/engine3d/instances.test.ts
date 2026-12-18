@@ -104,6 +104,16 @@ describe('CandleInstances', () => {
     expect(() => inst.update(candle('missing'))).not.toThrow()
   })
 
+  test('expiredIds lists exactly the candles with no time left', () => {
+    const inst = new CandleInstances(4)
+    inst.add(candle('a', { expiresAt: NOW + 1000 }), NOW)
+    inst.add(candle('b', { expiresAt: NOW + 5000 }), NOW)
+    expect(inst.expiredIds(NOW + 500)).toEqual([])
+    expect(inst.expiredIds(NOW + 1000)).toEqual(['a'])
+    expect(inst.expiredIds(NOW + 9000).sort()).toEqual(['a', 'b'])
+    expect(new CandleInstances(2).expiredIds(NOW)).toEqual([])
+  })
+
   test('zero candles is fine', () => {
     const inst = new CandleInstances(4)
     expect(inst.count).toBe(0)
