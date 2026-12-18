@@ -84,6 +84,7 @@ export default function App() {
     reducedMotion: reduced,
     tier: startTier,
     autoTier: params.auto,
+    kind: params.engine,
   })
 
   useEffect(() => {

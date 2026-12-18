@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Engine, type EngineEvents } from '../engine/engine'
+import type { EngineEvents, LakeEngine } from '../engine/api'
+import { createEngine } from '../engine/createEngine'
 import { ServerClock } from '../engine/clock'
 import type { Tier } from '../engine/tokens'
 
@@ -11,6 +12,8 @@ interface Options {
   /** Starting quality tier and whether it may drop automatically. Read once, at creation. */
   tier?: Tier
   autoTier?: boolean
+  /** Which engine to create. Read once, at creation. */
+  kind?: 'pixi' | 'three'
 }
 
 /**
@@ -19,20 +22,20 @@ interface Options {
  * and its canvas is never attached.
  */
 export function useEngine(hostRef: RefObject<HTMLElement | null>, opts: Options) {
-  const [engine, setEngine] = useState<Engine | null>(null)
+  const [engine, setEngine] = useState<LakeEngine | null>(null)
   const [error, setError] = useState<EngineError>(null)
   const eventsRef = useRef(opts.events)
   eventsRef.current = opts.events
   const reducedRef = useRef(opts.reducedMotion)
   reducedRef.current = opts.reducedMotion
   const [clock] = useState(() => new ServerClock())
-  const initial = useRef({ tier: opts.tier, autoTier: opts.autoTier })
+  const initial = useRef({ tier: opts.tier, autoTier: opts.autoTier, kind: opts.kind ?? 'pixi' })
 
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
     let cancelled = false
-    let created: Engine | null = null
+    let created: LakeEngine | null = null
 
     const events: EngineEvents = {
       onSelect: (id) => eventsRef.current.onSelect(id),
@@ -48,7 +51,7 @@ export function useEngine(hostRef: RefObject<HTMLElement | null>, opts: Options)
       },
     }
 
-    Engine.create(host, {
+    createEngine(initial.current.kind, host, {
       events,
       clock,
       reducedMotion: reducedRef.current,

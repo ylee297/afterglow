@@ -1,4 +1,5 @@
 import { Application, Container, type Ticker } from 'pixi.js'
+import type { EngineEvents, EngineOptions, EngineStats, LakeEngine } from './api'
 import { Camera } from './camera'
 import type { ServerClock } from './clock'
 import { CandleLayer } from './candles/candleLayer'
@@ -18,22 +19,7 @@ import { WaterLayer } from './layers/water'
 import { bakeTextures, type BakedTextures } from './textures'
 import { EMOTION_COLORS, PALETTE, TIERS, WORLD, ZOOM, type Tier } from './tokens'
 
-export interface EngineEvents {
-  onSelect(id: string | null): void
-  onExpire(id: string): void
-  onTierChange(tier: Tier): void
-  onContextLost(): void
-  onContextRestored(): void
-}
-
-export interface EngineOptions {
-  events: EngineEvents
-  clock: ServerClock
-  reducedMotion: boolean
-  tier?: Tier
-  /** Step the tier down automatically when frames are slow (default true). */
-  autoTier?: boolean
-}
+export type { EngineEvents, EngineOptions } from './api'
 
 /** Longest simulated step; a tab coming back from the background must not jump. */
 const MAX_DT_MS = 100
@@ -42,7 +28,7 @@ const MAX_DT_MS = 100
  * The rendering engine. It owns the canvas, camera and scene; React only talks to it
  * through this API and the callbacks in `EngineEvents`. It never imports React.
  */
-export class Engine {
+export class Engine implements LakeEngine {
   readonly camera: Camera
   readonly world: Container
   /** World-space layers that candles draw into, back to front. */
@@ -314,16 +300,7 @@ export class Engine {
   }
 
   /** Frame-time statistics for the measurement overlay (real frame durations, uncapped). */
-  getStats(): {
-    fps: number
-    p50: number
-    p95: number
-    updateP50: number
-    updateP95: number
-    candles: number
-    tier: Tier
-    resolution: number
-  } {
+  getStats(): EngineStats {
     return {
       fps: this.stats.fps(),
       p50: this.stats.p50(),

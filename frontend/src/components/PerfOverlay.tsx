@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { Engine } from '../engine/engine'
+import type { EngineStats, LakeEngine } from '../engine/api'
 
-type Stats = ReturnType<Engine['getStats']>
+type Stats = EngineStats
 
 /** Measurement overlay (`?perf=1`). Refreshes twice a second, never per frame. */
-export function PerfOverlay({ engine }: { engine: Engine | null }) {
+export function PerfOverlay({ engine }: { engine: LakeEngine | null }) {
   const [s, setS] = useState<Stats | null>(null)
 
   useEffect(() => {

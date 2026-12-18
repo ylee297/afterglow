@@ -13,12 +13,14 @@ export interface Params {
   auto: boolean
   /** Place the camera at world (x, y) with this zoom, for repeatable views. */
   cam: { x: number; y: number; zoom: number } | null
+  /** Which rendering engine to use: M1's PixiJS (default) or the Three.js one (`?engine=3d`). */
+  engine: 'pixi' | 'three'
 }
 
 const DEFAULT_COUNT = 100
 const MAX_COUNT = 2000
 
-/** Reads `?count=N&perf=1&sim=0&tier=low&auto=0&cam=x,y,zoom`. Anything out of range falls back to the default. */
+/** Reads `?count=N&perf=1&sim=0&tier=low&auto=0&cam=x,y,zoom&engine=3d`. Anything out of range falls back to the default. */
 export function parseParams(search: string): Params {
   const q = new URLSearchParams(search)
   const raw = q.get('count')
@@ -31,6 +33,7 @@ export function parseParams(search: string): Params {
     tier: tier === 'low' || tier === 'medium' || tier === 'high' ? tier : null,
     auto: q.get('auto') !== '0',
     cam: parseCam(q.get('cam')),
+    engine: q.get('engine') === '3d' ? 'three' : 'pixi',
   }
 }
 

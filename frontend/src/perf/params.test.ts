@@ -2,11 +2,18 @@ import { describe, expect, test } from 'vitest'
 import { parseParams } from './params'
 
 describe('parseParams', () => {
+  test('engine=3d selects the three engine; anything else keeps pixi', () => {
+    expect(parseParams('?engine=3d').engine).toBe('three')
+    for (const other of ['', 'pixi', 'x', '3D', '2d']) {
+      expect(parseParams(`?engine=${other}`).engine).toBe('pixi')
+    }
+    expect(parseParams('').engine).toBe('pixi')
+  })
   test('defaults to 100 candles with no overlay', () => {
-    expect(parseParams('')).toEqual({ count: 100, perf: false, sim: true, tier: null, auto: true, cam: null })
+    expect(parseParams('')).toEqual({ count: 100, perf: false, sim: true, tier: null, auto: true, cam: null, engine: 'pixi' })
   })
   test('reads count and perf', () => {
-    expect(parseParams('?count=500&perf=1')).toEqual({ count: 500, perf: true, sim: true, tier: null, auto: true, cam: null })
+    expect(parseParams('?count=500&perf=1')).toEqual({ count: 500, perf: true, sim: true, tier: null, auto: true, cam: null, engine: 'pixi' })
   })
   test('accepts the full range up to 2000', () => {
     expect(parseParams('?count=1').count).toBe(1)

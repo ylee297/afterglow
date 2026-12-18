@@ -45,6 +45,7 @@ Work in dev and production builds.
 | `?tier=low\|medium\|high` | force a quality tier |
 | `?auto=0` | do not let the app lower the quality tier by itself |
 | `?cam=x,y,zoom` | place the camera (world units; the lake is 4000 by 2400), for repeatable views |
+| `?engine=3d` | use the Three.js engine (work in progress, see `docs/VISUAL-3D.md`); default is PixiJS |
 
 Dev server only: `?hide=sky,water,shore,fog` hides layers, and `window.__engine` is exposed for scripted checks.
 
