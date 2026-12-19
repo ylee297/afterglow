@@ -172,4 +172,19 @@ describe('OrbitCamera inertia and gliding', () => {
     c.update(1000)
     expect(c.target.x).toBeCloseTo(x, 9)
   })
+
+  test('settle finishes a glide at once and stops any fling (reduced motion: no animation, no inertia)', () => {
+    const c = new OrbitCamera()
+    c.glideTo({ x: 300, z: 200 }, 20, 1000)
+    c.update(100)
+    c.settle()
+    expect(c.target).toEqual({ x: 300, z: 200 })
+    expect(c.distance).toBe(20)
+    const f = new OrbitCamera()
+    f.flingRotate(2, 1)
+    f.settle()
+    const az = f.azimuth
+    f.update(500)
+    expect(f.azimuth).toBe(az)
+  })
 })

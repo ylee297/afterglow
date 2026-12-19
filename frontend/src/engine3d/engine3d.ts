@@ -12,14 +12,14 @@ import { CandleMesh } from './candleMesh'
 import { CandleInstances } from './instances'
 import { Input3d } from './input3d'
 import { OrbitCamera } from './orbitCamera'
-import { CandleGrid, pickRadiusScene } from './picking'
+import { pickOnScreen } from './picking'
 import { createSceneParts, type SceneParts } from './scene'
 import { DISTANCE, FOV_DEG, SCALE } from './tokens3d'
 
 /** Longest simulated step; a tab coming back from the background must not jump. */
 const MAX_DT_MS = 100
-/** Picking looks at this height above the water, about where a flame is. */
-const PICK_PLANE_Y = 1.5
+/** A candle is pickable within this many screen pixels (R-C-5). */
+const PICK_RADIUS_PX = 22
 
 /** The Three.js rendering engine. Same public API as the PixiJS `Engine`; never imports React. */
 export class Engine3D implements LakeEngine {
@@ -33,13 +33,11 @@ export class Engine3D implements LakeEngine {
   private readonly orbit = new OrbitCamera()
   private readonly parts: SceneParts
   private readonly instances: CandleInstances
-  private readonly grid = new CandleGrid()
-  private gridDirty = true
   private readonly mesh: CandleMesh
   private readonly input: Input3d
   private readonly resizeObserver: ResizeObserver
   private readonly governor: TierGovernor | null
-  private readonly raycaster = new THREE.Raycaster()
+  private readonly pickVec = new THREE.Vector3()
   private readonly stats = new FrameStats(240)
   private readonly updateStats = new FrameStats(240)
   private selectedId: string | null = null
@@ -143,14 +141,12 @@ export class Engine3D implements LakeEngine {
     for (const c of this.instances.all()) this.instances.remove(c.id)
     const now = this.clock.now()
     for (const c of dropExpired(list, now)) this.instances.add(c, now)
-    this.gridDirty = true
     if (this.selectedId && !this.instances.get(this.selectedId)) this.selectCandle(null, { notify: true })
     this.syncSelection()
   }
 
   addCandle(c: CandleSummary, opts: { own?: boolean } = {}): void {
     if (!this.instances.add(c, this.clock.now())) return
-    this.gridDirty = true
     this.syncSelection()
     if (opts.own) this.camera.focusOn(c.x, c.y, { zoom: 1.2, durationMs: 900 })
   }
@@ -167,7 +163,6 @@ export class Engine3D implements LakeEngine {
 
   removeCandle(id: string, _reason: 'expired' | 'deleted'): void {
     if (!this.instances.remove(id)) return
-    this.gridDirty = true
     if (id === this.selectedId) this.selectCandle(null, { notify: true })
     this.syncSelection()
   }
@@ -230,6 +225,7 @@ export class Engine3D implements LakeEngine {
 
   setReducedMotion(on: boolean): void {
     this.reducedMotion = on
+    if (on) this.orbit.settle()
   }
 
   setTier(t: Tier): void {
@@ -280,22 +276,28 @@ export class Engine3D implements LakeEngine {
     this.threeCamera.updateProjectionMatrix()
   }
 
-  /** The candle nearest to a screen point, found on a plane at flame height. */
+  /** The candle nearest to a screen point, measured in screen pixels against the whole candle. */
   private pickAt(sx: number, sy: number): string | null {
-    if (this.instances.count === 0) return null
-    if (this.gridDirty) {
-      this.grid.rebuild(this.instances.position, this.instances.count)
-      this.gridDirty = false
-    }
-    this.raycaster.setFromCamera(new THREE.Vector2((sx / this.width) * 2 - 1, -(sy / this.height) * 2 + 1), this.threeCamera)
-    const { origin, direction } = this.raycaster.ray
-    if (direction.y >= 0) return null
-    const t = (PICK_PLANE_Y - origin.y) / direction.y
-    const x = origin.x + direction.x * t
-    const z = origin.z + direction.z * t
-    const radius = pickRadiusScene(this.orbit.distance, this.height, FOV_DEG)
-    const i = this.grid.nearest(x, z, radius)
-    return i < 0 ? null : this.instances.idAt(i)
+    const inst = this.instances
+    if (inst.count === 0) return null
+    this.threeCamera.updateMatrixWorld()
+    const v = this.pickVec
+    const i = pickOnScreen(
+      inst.position,
+      inst.heightFrac,
+      inst.count,
+      (x, y, z, out) => {
+        v.set(x, y, z).project(this.threeCamera)
+        if (v.z < -1 || v.z > 1) return false
+        out.x = ((v.x + 1) / 2) * this.width
+        out.y = ((1 - v.y) / 2) * this.height
+        return true
+      },
+      sx,
+      sy,
+      PICK_RADIUS_PX,
+    )
+    return i < 0 ? null : inst.idAt(i)
   }
 
   private readonly tick = (timeMs: number): void => {
@@ -312,7 +314,8 @@ export class Engine3D implements LakeEngine {
     this.timeSec += dt / 1000
     const now = this.clock.now()
 
-    this.orbit.update(this.reducedMotion ? 0 : dt)
+    if (this.reducedMotion) this.orbit.settle()
+    else this.orbit.update(dt)
     const p = this.orbit.position()
     this.threeCamera.position.set(p.x, p.y, p.z)
     this.threeCamera.lookAt(this.orbit.target.x, 0, this.orbit.target.z)
@@ -321,8 +324,7 @@ export class Engine3D implements LakeEngine {
     const expired = this.instances.expiredIds(now)
     for (const id of expired) this.instances.remove(id)
     if (expired.length > 0) {
-      this.gridDirty = true
-      for (const id of expired) this.events.onExpire(id)
+        for (const id of expired) this.events.onExpire(id)
       if (this.selectedId && expired.includes(this.selectedId)) this.selectCandle(null, { notify: true })
       this.syncSelection()
     }

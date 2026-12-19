@@ -100,6 +100,18 @@ export class OrbitCamera {
     }
   }
 
+  /** Finish any glide now and drop all inertia (reduced motion: no animation, no drifting). */
+  settle(): void {
+    if (this.glide) {
+      this.target.x = this.glide.toX
+      this.target.z = this.glide.toZ
+      this.distance = this.glide.toD
+      this.glide = null
+    }
+    this.vAz = 0
+    this.vEl = 0
+  }
+
   update(dtMs: number): void {
     if (!(dtMs > 0)) return
     if (this.glide) {
