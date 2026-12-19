@@ -1,6 +1,6 @@
 # Afterglow 3D: requirements
 
-Status: **agreed by the owner on 2026-12-17** (all recommendations accepted). Nothing here is built yet.
+Status: **agreed by the owner on 2026-12-17** (all recommendations accepted). Stage 1 (minimal 3D behind `?engine=3d`) is built; the phone gate is pending (see `docs/PERF-3D-S1.md`). Stages 2 and 3 are not started.
 All numbers marked *target* are goals, not measurements. Nothing in this document claims a measured result.
 
 ## 1. Why

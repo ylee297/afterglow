@@ -31,6 +31,12 @@ Items marked **owner** need a person to look; the rest have evidence.
 
 Backend, persistence, real moderation, sound, screen-reader testing.
 
+## 3D track: Stage 1 built, phone gate pending
+
+Requirements: `VISUAL-3D.md`. Stage 1 (Three.js engine behind `?engine=3d`: orbit camera, water shader, 1,000 instanced candles) is built on branch `3d-stage1`; PixiJS stays the default. Desktop numbers are in `PERF-3D-S1.md`. **Owner action:** run the phone procedure there and report the numbers; the Stage 2 plan depends on them.
+
+Stage 2 gaps already known: ignite, support, expire and delete animations (candles appear and vanish instantly in 3D), the second emotion cue, own-candle ripple, selection ring, tree and reed detail, removing `pixi.js`.
+
 ## Next: M2, backend foundation
 
 Prerequisites that need a product decision first:
